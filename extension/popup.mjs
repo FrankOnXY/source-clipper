@@ -14,6 +14,7 @@ const filter = document.querySelector("#filter");
 const sort = document.querySelector("#sort");
 const tagFilter = document.querySelector("#tag-filter");
 const copyMarkdown = document.querySelector("#copy-markdown");
+const copyCsv = document.querySelector("#copy-csv");
 const copyUrls = document.querySelector("#copy-urls");
 const editor = document.querySelector("#editor");
 const editForm = document.querySelector("#edit-form");
@@ -69,7 +70,7 @@ function render() {
   const items = filtered();
   const previous = document.activeElement?.dataset;
   list.replaceChildren();
-  copyMarkdown.disabled = copyUrls.disabled = exportItems().length === 0;
+  copyMarkdown.disabled = copyUrls.disabled = copyCsv.disabled = exportItems().length === 0;
   count.textContent = items.length === sources.length
     ? sources.length + (sources.length === 1 ? " source" : " sources")
     : items.length + " of " + sources.length + " sources";
@@ -232,6 +233,7 @@ tagFilter.addEventListener("change", render);
 sort.addEventListener("change", render);
 copyMarkdown.addEventListener("click", () => copy("markdown"));
 copyUrls.addEventListener("click", () => copy("urls"));
+copyCsv.addEventListener("click", () => copy("csv"));
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes.sources) {
     sources = changes.sources.newValue ?? [];
