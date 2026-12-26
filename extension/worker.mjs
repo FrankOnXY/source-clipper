@@ -74,13 +74,20 @@ export async function handleSourcesRequest(message, storage) {
   }
 }
 
-if (typeof chrome !== "undefined" && chrome.runtime?.onMessage) {
+export function createRequestQueue(storage) {
   let queue = Promise.resolve();
+  return (message) => {
+    const operation = queue.then(() => handleSourcesRequest(message, storage));
+    queue = operation.catch(() => {});
+    return operation;
+  };
+}
+
+if (typeof chrome !== "undefined" && chrome.runtime?.onMessage) {
+  const enqueue = createRequestQueue(chrome.storage.local);
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (sender.id !== chrome.runtime.id) return false;
-    const operation = queue.then(() => handleSourcesRequest(message, chrome.storage.local));
-    queue = operation.then(() => {}, () => {});
-    operation.then(
+    enqueue(message).then(
       (result) => sendResponse(result),
       (error) => sendResponse({ error: error.message }),
     );
