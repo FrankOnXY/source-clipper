@@ -1,4 +1,4 @@
-import { exportBackup } from "./backup.mjs";
+import { exportBackup, MAX_BACKUP_BYTES } from "./backup.mjs";
 import { exportSources, listTags, searchSources, sortSources } from "./search.mjs";
 import { formatSources, normalizeSource } from "./sources.mjs";
 
@@ -6,6 +6,8 @@ const page = document.querySelector("#page");
 const save = document.querySelector("#save");
 const status = document.querySelector("#status");
 const undo = document.querySelector("#undo");
+const backupFile = document.querySelector("#backup-file");
+const backupImport = document.querySelector("#backup-import");
 const list = document.querySelector("#sources");
 const selectResults = document.querySelector("#select-results");
 const clearSelection = document.querySelector("#clear-selection");
@@ -267,6 +269,25 @@ document.querySelector("#backup-download").addEventListener("click", async (even
     status.textContent = error.message;
   } finally {
     button.disabled = false;
+  }
+});
+
+backupImport.addEventListener("click", () => backupFile.click());
+backupFile.addEventListener("change", async () => {
+  const [file] = backupFile.files;
+  if (!file) return;
+  backupImport.disabled = true;
+  try {
+    if (file.size > MAX_BACKUP_BYTES) throw new Error("Backup files can be at most 16 MiB.");
+    const result = await request({ type: "import", text: await file.text() });
+    sources = result.sources;
+    render();
+    status.textContent = "Imported " + result.added + " · skipped " + result.skipped + " duplicates.";
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    backupFile.value = "";
+    backupImport.disabled = false;
   }
 });
 

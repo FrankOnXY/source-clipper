@@ -48,7 +48,11 @@
     </section>
     <details class="backup-menu">
       <summary>Back up or restore</summary>
-      <button id="backup-download" type="button">Download JSON</button>
+      <div class="backup-actions">
+        <button id="backup-download" type="button">Download JSON</button>
+        <button id="backup-import" type="button">Merge JSON backup</button>
+        <input id="backup-file" type="file" accept="application/json,.json" hidden>
+      </div>
     </details>
     <div class="feedback">
       <p id="status" role="status" aria-live="polite"></p>
