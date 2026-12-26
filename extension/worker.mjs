@@ -11,7 +11,8 @@ export async function handleSourcesRequest(message, storage) {
     case "list":
       return { sources };
     case "save": {
-      const source = normalizeSource(message.url, message.title);
+      const captured = normalizeSource(message.url, message.title);
+      const source = normalizeRecord({ ...captured, savedAt: new Date().toISOString() });
       if (sources.some((item) => item.url === source.url)) {
         return { sources, saved: false };
       }
