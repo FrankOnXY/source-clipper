@@ -1,3 +1,4 @@
+import { exportBackup } from "./backup.mjs";
 import { exportSources, listTags, searchSources, sortSources } from "./search.mjs";
 import { formatSources, normalizeSource } from "./sources.mjs";
 
@@ -247,6 +248,26 @@ clearSelection.addEventListener("click", () => {
   selected.clear();
   render();
   (selectResults.disabled ? filter : selectResults).focus();
+});
+
+document.querySelector("#backup-download").addEventListener("click", async (event) => {
+  event.currentTarget.disabled = true;
+  const button = event.currentTarget;
+  try {
+    const { sources: currentSources } = await request({ type: "list" });
+    const blob = new Blob([exportBackup(currentSources)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const download = document.createElement("a");
+    download.href = url;
+    download.download = "source-clipper-" + new Date().toISOString().slice(0, 10) + ".json";
+    download.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    status.textContent = "Backup prepared for " + currentSources.length + " sources.";
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
 });
 
 filter.addEventListener("input", render);
