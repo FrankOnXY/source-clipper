@@ -291,6 +291,14 @@ backupFile.addEventListener("change", async () => {
   }
 });
 
+document.addEventListener("keydown", (event) => {
+  if (event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey &&
+      !editor.open && !exportDialog.open && !event.target.closest("input, textarea, select")) {
+    event.preventDefault();
+    filter.focus();
+  }
+});
+
 filter.addEventListener("input", render);
 tagFilter.addEventListener("change", render);
 sort.addEventListener("change", render);
@@ -311,7 +319,6 @@ try {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   current = normalizeSource(tab?.url, tab?.title);
   page.textContent = current.title;
-  save.disabled = false;
 } catch (error) {
   page.textContent = error.message;
   save.disabled = true;
@@ -337,3 +344,5 @@ save.addEventListener("click", async () => {
     save.disabled = !current;
   }
 });
+
+save.disabled = !current;
