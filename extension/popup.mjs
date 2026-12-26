@@ -172,6 +172,11 @@ function renderExportPreview() {
   exportText.value = formatSources(exportItems(), previewFormat.value);
 }
 
+function selectExportText() {
+  exportText.focus();
+  exportText.select();
+}
+
 function openExportPreview(format = "markdown") {
   previewFormat.value = format;
   renderExportPreview();
@@ -185,7 +190,9 @@ async function copy(format) {
     await navigator.clipboard.writeText(formatSources(items, format));
     status.textContent = "Copied " + items.length + (items.length === 1 ? " source." : " sources.");
   } catch {
-    status.textContent = "Clipboard access failed. Open the popup again and retry.";
+    status.textContent = "Clipboard access failed. Copy the selected text in the preview.";
+    openExportPreview(format);
+    selectExportText();
   }
 }
 
@@ -250,6 +257,7 @@ copyUrls.addEventListener("click", () => copy("urls"));
 copyCsv.addEventListener("click", () => copy("csv"));
 previewExport.addEventListener("click", () => openExportPreview());
 previewFormat.addEventListener("change", renderExportPreview);
+document.querySelector("#select-export").addEventListener("click", selectExportText);
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes.sources) {
     sources = changes.sources.newValue ?? [];
