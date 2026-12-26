@@ -63,7 +63,7 @@ function openEditor(item, trigger) {
   editorTrigger = trigger;
   editing = item.url;
   editTitle.value = item.title;
-  editTags.value = (item.tags ?? []).join(", ");
+  editTags.value = (item.tags ?? []).join("\n");
   editNote.value = item.note ?? "";
   editError.textContent = "";
   editor.showModal();
@@ -211,7 +211,7 @@ editForm.addEventListener("submit", async (event) => {
       type: "update",
       url: editing,
       title: editTitle.value,
-      tags: editTags.value.split(","),
+      tags: editTags.value.split("\n"),
       note: editNote.value,
     });
     sources = result.sources;
