@@ -2,38 +2,44 @@
 
 # Source Clipper
 
-[English](README.md) · [版本下载](https://github.com/FrankOnXY/source-clipper/releases/latest) · [问题反馈](https://github.com/FrankOnXY/source-clipper/issues)
+[项目官网](https://frankonxy.github.io/source-clipper/zh.html) · [English](README.md) · [版本下载](https://github.com/FrankOnXY/source-clipper/releases/latest) · [问题反馈](https://github.com/FrankOnXY/source-clipper/issues)
 
-Source Clipper 是用于整理写作和研究资料的 Chrome 扩展。它按需记录当前页面的标题和链接，在本地列表中去重、筛选，并将选中的条目复制为 Markdown 引用或纯链接。
+Source Clipper 是一款用于资料研究和写作的 Chrome 扩展。保存网页标题和链接，补充标签与笔记，再按需导出 Markdown 引用、纯链接或 CSV。
 
-<img src="docs/media/popup.png" width="390" alt="Source Clipper 在 Chrome 中显示已保存的来源和导出按钮">
+<img src="docs/media/popup.png" width="420" alt="Source Clipper 的 Chrome 弹窗，显示来源、标签、笔记与导出功能">
 
-## 安装与更新
+## 安装
 
-1. 从 [GitHub Releases](https://github.com/FrankOnXY/source-clipper/releases/latest) 下载 ZIP，并解压到固定目录。
-2. 在桌面 Chrome 打开 `chrome://extensions`，开启**开发者模式**。
-3. 点击**加载已解压的扩展程序**，选择包含 `manifest.json` 的目录。从源码安装时选择 `extension/`。
-4. 将 Source Clipper 固定到浏览器工具栏。更新时替换原安装目录中的文件，然后在扩展程序页面点击**重新加载**。
+1. 在 GitHub Releases 下载并解压安装 ZIP。
+2. 打开 `chrome://extensions`，启用「开发者模式」。
+3. 选择「加载已解压的扩展程序」，打开包含 `manifest.json` 的目录。
+4. 把 Source Clipper 固定在工具栏，在任意 HTTP 或 HTTPS 页面打开扩展。
 
-## 使用方式
+## 收集与导出
 
-打开资料网页，从工具栏打开 Source Clipper，点击 **Save current page**。扩展会清理常见跟踪参数，并按处理后的链接去重。可按标题或网址筛选，在当前筛选结果中复制 Markdown 引用或纯链接。清空筛选框即可复制全部来源。每条记录旁的 **Remove** 可以删除该条。
+1. 点击 **Save current page**。扩展会移除常见跟踪参数，再用清理后的 URL 去重。
+2. 点 **Edit** 修改标题、添加笔记或标签。标签一行一个，每条来源最多 12 个标签，笔记最多 2,000 字符。
+3. 按 **/** 跳到搜索框。可搜索标题、URL、标签和笔记，再用标签筛选和排序缩小范围。
+4. 用 **Copy Markdown**、**Copy URLs** 或 **Copy CSV** 导出。有勾选时导出所选来源，包括当前被筛选隐藏的来源。没有勾选时导出当前结果。**Preview** 可检查文本并手动复制。
+5. **Remove** 删除一条来源。当前弹窗关闭前，可用 **Undo removal** 撤销最后一次删除。
 
-## 数据与权限
+## 备份与迁移
 
-`activeTab` 用于在你打开扩展后读取当前页的标题和网址。`storage` 用于把来源保存在当前 Chrome 配置文件的 `chrome.storage.local`。扩展没有全站访问权限、账号、统计或网络请求。迁移浏览器配置或卸载前，如需保留来源，请先复制导出。
+在 **Back up or restore** 中选择 **Download JSON**，备份整套来源及标签、笔记和采集日期。在新的 Chrome 配置中选择 **Merge JSON backup** 可合并备份。导入前会校验整份文件，重复 URL 保留本地记录，并报告本次导入和跳过的数量。收藏总数上限为 500 条。
+
+使用已解压方式安装后，可保留原目录，替换文件，再去 Chrome 扩展管理页点击「重新加载」。迁移目录或卸载前建议下载一份备份。
+
+## 权限与数据
+
+| Chrome 权限 | 用途 |
+| --- | --- |
+| `activeTab` | 打开工具栏弹窗后临时读取当前页的标题和 URL。 |
+| `storage` | 把收藏保存在当前 Chrome 配置的本地存储。 |
+
+扩展无需账号、网站全局访问权限或后台联网。下载的备份可能包含私人链接和笔记，请按原始研究资料保存。
 
 ## 开发与发布
 
-开发环境需要 Node.js 22.12 或更新版本，打包需要 Python 3。
+需要 Node.js 22.12 或更高版本，以及用于打包的 Python 3。运行 `npm ci --ignore-scripts` 和 `npm test`，再用 `CHROME_PATH=/path/to/chrome npm run test:chrome` 验证真实浏览器。`python3 scripts/package.py` 打包扩展。CI 会复验 ZIP 可重现、测试已打包扩展并生成 SHA-256 校验和。
 
-```sh
-npm ci --ignore-scripts
-npm test
-CHROME_PATH="/path/to/chrome" npm run test:chrome
-python3 scripts/package.py
-```
-
-GitHub Actions 会运行单元测试，核对 ZIP 是否可重复构建，并在 Chrome 中用实际安装包测试工具栏采集、筛选和复制。与清单版本一致的 Git 标签会把通过测试的 ZIP 发布到 GitHub Releases。
-
-报告问题时请提供 Chrome 版本和复现步骤，适用时附上可公开访问的样例链接。项目使用 [MIT 许可证](LICENSE)。
+参见 [50 轮迭代记录](docs/iterations-v0.3.md)和[验收标准](docs/quality.md)。反馈问题时请附上 Chrome 版本、复现步骤和可分享的示例 URL。项目使用 [MIT 许可证](LICENSE)。

@@ -7,11 +7,11 @@
 [![Chrome Manifest V3](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4)](https://developer.chrome.com/docs/extensions/)
 [![MIT license](https://img.shields.io/github/license/FrankOnXY/source-clipper)](LICENSE)
 
-[简体中文](README.zh-CN.md) · [Releases](https://github.com/FrankOnXY/source-clipper/releases) · [Issue tracker](https://github.com/FrankOnXY/source-clipper/issues)
+[Project website](https://frankonxy.github.io/source-clipper/) · [简体中文](README.zh-CN.md) · [Releases](https://github.com/FrankOnXY/source-clipper/releases) · [Issue tracker](https://github.com/FrankOnXY/source-clipper/issues)
 
-Source Clipper is a Chrome extension for collecting and exporting source links while researching an article, report, or post. It saves the active page on demand, organizes distinct links in a local list, and copies a filtered selection as Markdown citations or plain URLs.
+Source Clipper is a Chrome extension for collecting and exporting source links while researching an article, report, or post. Save web sources on demand, annotate them as you read, and export them as Markdown citations, plain URLs or CSV. The collection stays in the browser profile.
 
-<img src="docs/media/popup.png" width="390" alt="Source Clipper in Chrome showing a saved source list and export controls">
+<img src="docs/media/popup.png" width="420" alt="Source Clipper in Chrome showing a saved source list and export controls">
 
 ## Install
 
@@ -24,14 +24,19 @@ Use a current version of desktop Chrome. The install ZIP is available from [GitH
 
 For a source checkout, select `extension/` in step 3. To update an unpacked installation, replace the contents of its existing directory and select **Reload** on the Chrome extensions page.
 
-## Use
+## Collect and export
 
-1. Open a source page and select the toolbar icon.
-2. Click **Save current page**. Source Clipper removes common tracking parameters before saving, so saving the same normalized URL twice creates a single entry.
-3. Enter part of a title or URL in **Filter sources** when you need a subset.
-4. Select **Copy Markdown** for a linked list or **Copy URLs** for one URL per line. Clear the filter to export the full list.
+1. Open a source page and select the toolbar icon. Click **Save current page** to save its title and URL. Source Clipper removes common tracking parameters and uses the resulting URL to check for duplicates.
+2. Select **Edit** to refine the title, add a note or assign tags, one per line. A source can have up to 12 tags and a note of up to 2,000 characters.
+3. Search across titles, URLs, tags and notes. Press **/** in the popup to focus search. The tag filter and sort controls refine the results further.
+4. Choose **Copy Markdown**, **Copy URLs**, or **Copy CSV**. With a selection, the extension exports the selected sources, including any currently hidden by filters. With no selection, it exports the displayed results. Use **Preview** to inspect or manually copy the text.
+5. **Remove** deletes a source. **Undo removal** can recover the latest removal while the popup remains open.
 
-Exports use saved page titles, for example `- [Markdown specification](<https://spec.commonmark.org/>)`. Use **Remove** to delete individual entries.
+## Back up or move a collection
+
+Open **Back up or restore → Download JSON** to back up the entire collection, including tags, notes and capture dates. Use **Merge JSON backup** in the destination profile. The extension validates the file before writing, keeps existing entries when URLs match, and reports new and skipped entries. The collection holds up to 500 sources.
+
+To update an unpacked installation and keep its profile data, retain the installation directory, replace its files, and select **Reload** on the Chrome extensions page. Keep a backup before moving the directory or uninstalling.
 
 ## Data and permissions
 
@@ -40,7 +45,7 @@ Exports use saved page titles, for example `- [Markdown specification](<https://
 | `activeTab` | Temporarily reads the title and URL of the current page after the user opens the extension. |
 | `storage` | Keeps saved sources in `chrome.storage.local` for the current browser profile. |
 
-The extension has no host permissions, analytics, accounts, or network requests. The list is local to the Chrome profile. Copy an export before migrating profiles or removing the extension if you need to retain the list.
+The extension uses local storage. It runs without host permissions, analytics, accounts, or background network requests. The JSON backup may contain private URLs or notes, so store it as you would the original research.
 
 ## Development and releases
 
@@ -53,6 +58,8 @@ CHROME_PATH="/path/to/chrome" npm run test:chrome
 python3 scripts/package.py
 ```
 
-The browser test uses a temporary Chrome profile and a local test page. GitHub Actions checks the unit tests, validates that two builds produce the same ZIP, and tests toolbar capture, filtering, and export using the unpacked release ZIP. A Git tag matching the manifest version publishes the tested ZIP to GitHub Releases.
+The browser test uses a temporary Chrome profile and a local test page. GitHub Actions checks the unit tests, validates that two builds produce the same ZIP, and tests toolbar capture, editing, search, selection, export, undo and JSON backup using the unpacked release ZIP. Releases include SHA256SUMS for the ZIP. A Git tag matching the manifest version publishes the tested ZIP to GitHub Releases.
+
+See the [50-round change record](docs/iterations-v0.3.md) and [acceptance criteria](docs/quality.md).
 
 Report issues with the Chrome version, the steps to reproduce, and a public example URL where applicable. The extension is available under the [MIT License](LICENSE).
