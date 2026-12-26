@@ -35,3 +35,8 @@ export function sortSources(sources, order) {
   }
   return sources;
 }
+
+export function exportSources(sources, results, selection, order) {
+  if (!selection.size) return results;
+  return sortSources(sources.filter((source) => selection.has(source.url)), order);
+}

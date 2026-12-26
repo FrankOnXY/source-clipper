@@ -1,4 +1,4 @@
-import { listTags, searchSources, sortSources } from "./search.mjs";
+import { exportSources, listTags, searchSources, sortSources } from "./search.mjs";
 import { formatSources, normalizeSource } from "./sources.mjs";
 
 const page = document.querySelector("#page");
@@ -40,6 +40,10 @@ function filtered() {
   return sortSources(searchSources(sources, filter.value, tagFilter.value), sort.value);
 }
 
+function exportItems() {
+  return exportSources(sources, filtered(), selected, sort.value);
+}
+
 function renderTags() {
   const active = tagFilter.value;
   tagFilter.replaceChildren(new Option("All tags", ""));
@@ -65,7 +69,7 @@ function render() {
   const items = filtered();
   const previous = document.activeElement?.dataset;
   list.replaceChildren();
-  copyMarkdown.disabled = copyUrls.disabled = items.length === 0;
+  copyMarkdown.disabled = copyUrls.disabled = exportItems().length === 0;
   count.textContent = items.length === sources.length
     ? sources.length + (sources.length === 1 ? " source" : " sources")
     : items.length + " of " + sources.length + " sources";
@@ -160,7 +164,7 @@ function render() {
 }
 
 async function copy(format) {
-  const items = filtered();
+  const items = exportItems();
   if (!items.length) return;
   try {
     await navigator.clipboard.writeText(formatSources(items, format));
