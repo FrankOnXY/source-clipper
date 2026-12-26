@@ -35,5 +35,18 @@ export function normalizeRecord(record) {
     ...source,
     tags: normalizeTags(record.tags ?? []),
     note: normalizeNote(record.note ?? ""),
+    savedAt: normalizeDate(record.savedAt),
   };
+}
+
+function normalizeDate(value) {
+  if (value == null) return null;
+  if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/u.test(value)) {
+    throw new Error("Saved dates must use UTC ISO timestamps.");
+  }
+  const date = new Date(value);
+  if (Number.isNaN(date.valueOf()) || date.toISOString() !== value) {
+    throw new Error("Invalid saved date.");
+  }
+  return value;
 }
