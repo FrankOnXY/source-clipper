@@ -4,6 +4,7 @@ import { formatSources, normalizeSource } from "./sources.mjs";
 const page = document.querySelector("#page");
 const save = document.querySelector("#save");
 const status = document.querySelector("#status");
+const undo = document.querySelector("#undo");
 const list = document.querySelector("#sources");
 const count = document.querySelector("#count");
 const empty = document.querySelector("#empty");
@@ -22,6 +23,7 @@ const saveEdit = document.querySelector("#save-edit");
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 let editing;
 let current;
+let lastRemoval;
 let sources = [];
 
 async function request(message) {
@@ -77,9 +79,14 @@ function render() {
     remove.setAttribute("aria-label", "Remove " + item.title);
     remove.addEventListener("click", async () => {
       try {
-        sources = (await request({ type: "remove", url: item.url })).sources;
+        const result = await request({ type: "remove", url: item.url });
+        sources = result.sources;
+        if (result.removed) {
+          lastRemoval = { source: result.removed, index: result.index };
+          undo.hidden = false;
+        }
         render();
-        status.textContent = "Source removed.";
+        status.textContent = result.removed ? "Source removed." : "Source was already removed.";
       } catch (error) {
         status.textContent = error.message;
       }
@@ -151,6 +158,22 @@ editForm.addEventListener("submit", async (event) => {
     editError.textContent = error.message;
   } finally {
     saveEdit.disabled = false;
+  }
+});
+
+undo.addEventListener("click", async () => {
+  undo.disabled = true;
+  try {
+    const result = await request({ type: "restore", ...lastRemoval });
+    sources = result.sources;
+    lastRemoval = undefined;
+    undo.hidden = true;
+    render();
+    status.textContent = result.restored ? "Source restored." : "Source is already in the collection.";
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    undo.disabled = false;
   }
 });
 
