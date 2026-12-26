@@ -40,7 +40,8 @@ try {
     candidate.url() === "chrome-extension://" + extension.id + "/popup.html");
   const popup = await target.asPage();
   await popup.waitForFunction(
-    (title) => document.querySelector("#page").textContent === title,
+    (title) => document.querySelector("#page").textContent === title &&
+      !document.querySelector("#save").disabled,
     {},
     process.env.CLIPPER_SCREENSHOT ? "Research reading list" : "Fixture [source]",
   );
