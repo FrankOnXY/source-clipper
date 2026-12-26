@@ -1,3 +1,4 @@
+import { searchSources } from "./search.mjs";
 import { formatSources, normalizeSource } from "./sources.mjs";
 
 const page = document.querySelector("#page");
@@ -18,8 +19,7 @@ async function request(message) {
 }
 
 function filtered() {
-  const query = filter.value.trim().toLowerCase();
-  return sources.filter((item) => (item.title + " " + item.url).toLowerCase().includes(query));
+  return searchSources(sources, filter.value);
 }
 
 function render() {
