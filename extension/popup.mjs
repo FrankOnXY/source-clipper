@@ -12,6 +12,14 @@ const sort = document.querySelector("#sort");
 const tagFilter = document.querySelector("#tag-filter");
 const copyMarkdown = document.querySelector("#copy-markdown");
 const copyUrls = document.querySelector("#copy-urls");
+const editor = document.querySelector("#editor");
+const editForm = document.querySelector("#edit-form");
+const editTitle = document.querySelector("#edit-title");
+const editTags = document.querySelector("#edit-tags");
+const editNote = document.querySelector("#edit-note");
+const editError = document.querySelector("#edit-error");
+const saveEdit = document.querySelector("#save-edit");
+let editing;
 let current;
 let sources = [];
 
@@ -30,6 +38,16 @@ function renderTags() {
   tagFilter.replaceChildren(new Option("All tags", ""));
   for (const tag of listTags(sources)) tagFilter.add(new Option(tag, tag.toLowerCase()));
   if ([...tagFilter.options].some((option) => option.value === active)) tagFilter.value = active;
+}
+
+function openEditor(item) {
+  editing = item.url;
+  editTitle.value = item.title;
+  editTags.value = (item.tags ?? []).join(", ");
+  editNote.value = item.note ?? "";
+  editError.textContent = "";
+  editor.showModal();
+  editTitle.focus();
 }
 
 function render() {
@@ -65,11 +83,16 @@ function render() {
         status.textContent = error.message;
       }
     });
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.textContent = "Edit";
+    edit.setAttribute("aria-label", "Edit " + item.title);
+    edit.addEventListener("click", () => openEditor(item));
     const domain = document.createElement("span");
     domain.className = "domain";
     domain.textContent = new URL(item.url).hostname;
     details.append(link, domain);
-    row.append(details, remove);
+    row.append(details, remove, edit);
     list.append(row);
   }
 }
@@ -84,6 +107,29 @@ async function copy(format) {
     status.textContent = "Clipboard access failed. Open the popup again and retry.";
   }
 }
+
+document.querySelector("#cancel-edit").addEventListener("click", () => editor.close());
+editForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  saveEdit.disabled = true;
+  try {
+    const result = await request({
+      type: "update",
+      url: editing,
+      title: editTitle.value,
+      tags: editTags.value.split(","),
+      note: editNote.value,
+    });
+    sources = result.sources;
+    editor.close();
+    render();
+    status.textContent = "Changes saved.";
+  } catch (error) {
+    editError.textContent = error.message;
+  } finally {
+    saveEdit.disabled = false;
+  }
+});
 
 filter.addEventListener("input", render);
 tagFilter.addEventListener("change", render);
