@@ -1,3 +1,4 @@
+import { parseBackup } from "./backup.mjs";
 import { normalizeSource, SOURCE_LIMIT } from "./sources.mjs";
 
 import { normalizeRecord } from "./records.mjs";
@@ -51,6 +52,22 @@ export async function handleSourcesRequest(message, storage) {
       const next = sources.toSpliced(index, 0, restored);
       await storage.set({ [STORE_KEY]: next });
       return { sources: next, restored: true };
+    }
+    case "import": {
+      const candidates = parseBackup(message.text);
+      const known = new Set(sources.map((source) => source.url));
+      const added = [];
+      for (const source of candidates) {
+        if (known.has(source.url)) continue;
+        known.add(source.url);
+        added.push(source);
+      }
+      if (sources.length + added.length > SOURCE_LIMIT) {
+        throw new Error("This backup would exceed the 500-source limit.");
+      }
+      const next = [...added, ...sources];
+      if (added.length) await storage.set({ [STORE_KEY]: next });
+      return { sources: next, added: added.length, skipped: candidates.length - added.length };
     }
     default:
       throw new Error("Unknown source action.");
