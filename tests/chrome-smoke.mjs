@@ -53,7 +53,32 @@ try {
   });
   await popup.click("#copy-markdown");
   await popup.waitForFunction(() => document.querySelector("#status").textContent.includes("Copied 1 source"));
-  await popup.click("#sources button");
+  await popup.click('[data-action="edit"]');
+  await popup.waitForSelector("#editor[open]");
+  await popup.$eval("#edit-title", (input) => { input.value = "Edited research source"; });
+  await popup.type("#edit-tags", "Background, context");
+  await popup.type("#edit-note", "Follow up on methodology.");
+  await popup.click("#save-edit");
+  await popup.waitForFunction(() => document.querySelector("#sources a")?.textContent === "Edited research source");
+  assert.equal(await popup.$eval("#sources .tags", (node) => node.textContent), "Background, context");
+  assert.match(await popup.$eval("#sources .note-summary", (node) => node.textContent), /methodology/u);
+  await popup.select("#tag-filter", "background, context");
+  await popup.click("#select-results");
+  assert.match(await popup.$eval("#count", (node) => node.textContent), /1 selected/u);
+  await popup.click("#preview-export");
+  await popup.select("#preview-format", "csv");
+  assert.match(await popup.$eval("#export-text", (node) => node.value), /"Edited research source"/u);
+  await popup.click("#select-export");
+  assert.ok(await popup.$eval("#export-text", (node) => node.selectionEnd > 0));
+  await popup.click('#export-dialog button[type="submit"]');
+  await popup.click("#clear-selection");
+  await popup.select("#tag-filter", "");
+  await popup.click('[data-action="remove"]');
+  await popup.waitForFunction(() => document.querySelectorAll("#sources li").length === 0);
+  await popup.click("#undo");
+  await popup.waitForSelector("#sources a");
+  assert.equal(await popup.$eval("#sources a", (node) => node.textContent), "Edited research source");
+  await popup.click('[data-action="remove"]');
   await popup.waitForFunction(() => document.querySelectorAll("#sources li").length === 0);
   if (process.env.CLIPPER_SCREENSHOT) {
     await popup.evaluate(async () => {
@@ -77,7 +102,7 @@ try {
     await popup.screenshot({path: process.env.CLIPPER_SCREENSHOT});
   }
   console.log("Chrome " + await browser.version());
-  console.log("Toolbar action, active tab capture, deduplication, filter, clipboard, and removal passed.");
+  console.log("Toolbar capture, deduplication, search, editing, tag filter, selection, CSV preview, clipboard, and undo passed.");
 } finally {
   await browser?.close();
   await new Promise((resolve) => server.close(resolve));
