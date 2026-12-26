@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Test and package the Chrome extension
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Verify tag matches extension version
+        if: github.ref_type == 'tag'
+        run: |
+          version="$(node -p 'require("./extension/manifest.json").version')"
+          test "$GITHUB_REF_NAME" = "v$version"
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - name: Build and verify the install ZIP
+        run: |
+          python3 scripts/package.py
+          unzip -t dist/*.zip
+          python3 scripts/package.py --output "$RUNNER_TEMP/source-clipper-rebuilt.zip"
+          cmp dist/*.zip "$RUNNER_TEMP/source-clipper-rebuilt.zip"
+          unzip -q dist/*.zip -d "$RUNNER_TEMP/unpacked-extension"
+      - name: Exercise the packaged extension in Chrome
+        env:
+          CLIPPER_EXTENSION_PATH: ${{ runner.temp }}/unpacked-extension
+          CLIPPER_CI_NO_SANDBOX: '1'
+        run: CHROME_PATH="$(command -v google-chrome)" npm run test:chrome
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: chrome-extension
+          path: dist/*.zip
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub release
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: chrome-extension
+          path: dist
+      - name: Publish verified extension ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.zip --verify-tag --generate-notes --title "Source Clipper $GITHUB_REF_NAME"

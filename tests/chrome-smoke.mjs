@@ -7,9 +7,14 @@ const executablePath = process.env.CHROME_PATH;
 if (!executablePath) throw new Error("Set CHROME_PATH to a compatible Chrome executable.");
 const require = createRequire(process.env.PUPPETEER_PACKAGE ?? import.meta.url);
 const { default: puppeteer } = require("puppeteer-core");
+const extensionPath = process.env.CLIPPER_EXTENSION_PATH
+  ?? fileURLToPath(new URL("../extension", import.meta.url));
+const chromeArgs = ["--disable-background-networking", "--no-first-run"];
+if (process.env.CLIPPER_CI_NO_SANDBOX === "1") chromeArgs.push("--no-sandbox");
 const server = createServer((_, response) => {
   response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-  response.end("<!doctype html><title>Fixture [source]</title><p>Local test source</p>");
+  const title = process.env.CLIPPER_SCREENSHOT ? "Research reading list" : "Fixture [source]";
+  response.end("<!doctype html><title>" + title + "</title><p>Local test source</p>");
 });
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 let browser;
@@ -19,17 +24,21 @@ try {
     headless: true,
     pipe: true,
     enableExtensions: true,
-    args: ["--disable-background-networking", "--no-first-run"],
+    args: chromeArgs,
   });
   const page = await browser.newPage();
   const address = "http://127.0.0.1:" + server.address().port + "/story";
   await page.goto(address + "?utm_source=fixture");
-  const extension = await browser.installExtension(fileURLToPath(new URL("../extension", import.meta.url)));
+  const extension = await browser.installExtension(extensionPath);
   await extension.triggerAction(page);
   const target = await browser.waitForTarget((candidate) =>
     candidate.url() === "chrome-extension://" + extension.id + "/popup.html");
   const popup = await target.asPage();
-  await popup.waitForFunction(() => document.querySelector("#page").textContent === "Fixture [source]");
+  await popup.waitForFunction(
+    (title) => document.querySelector("#page").textContent === title,
+    {},
+    process.env.CLIPPER_SCREENSHOT ? "Research reading list" : "Fixture [source]",
+  );
   await popup.click("#save");
   await popup.waitForSelector("#sources a");
   assert.equal(await popup.$eval("#sources a", (node) => node.href), address);
@@ -46,6 +55,27 @@ try {
   await popup.waitForFunction(() => document.querySelector("#status").textContent.includes("Copied 1 source"));
   await popup.click("#sources button");
   await popup.waitForFunction(() => document.querySelectorAll("#sources li").length === 0);
+  if (process.env.CLIPPER_SCREENSHOT) {
+    await popup.evaluate(async () => {
+      await chrome.runtime.sendMessage({
+        type: "save",
+        title: "GitHub Docs · Managing releases",
+        url: "https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository",
+      });
+      await chrome.runtime.sendMessage({
+        type: "save",
+        title: "Chrome Developers · Extension permissions",
+        url: "https://developer.chrome.com/docs/extensions/develop/concepts/declare-permissions",
+      });
+      await chrome.runtime.sendMessage({
+        type: "save",
+        title: "CommonMark · Markdown specification",
+        url: "https://spec.commonmark.org/",
+      });
+    });
+    await popup.waitForFunction(() => document.querySelectorAll("#sources li").length === 3);
+    await popup.screenshot({path: process.env.CLIPPER_SCREENSHOT});
+  }
   console.log("Chrome " + await browser.version());
   console.log("Toolbar action, active tab capture, deduplication, filter, clipboard, and removal passed.");
 } finally {

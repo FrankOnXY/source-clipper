@@ -6,11 +6,13 @@
   --surface: light-dark(#fff, #1b2736);
   --border: light-dark(#d7e1ef, #344256);
   --muted: light-dark(#526176, #b4c2d3);
-  --accent: light-dark(#224dc0, #8eafff);
+  --accent: light-dark(#075b5a, #85ded4);
 }
 body { width: 390px; margin: 0; }
 main { padding: 16px; }
 header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.brand { display: flex; align-items: center; gap: 7px; }
+.brand img { border-radius: 5px; }
 h1 { margin: 0; font-size: 17px; letter-spacing: -.3px; }
 button, input { font: inherit; color: inherit; }
 button {

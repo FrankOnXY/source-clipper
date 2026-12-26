@@ -1,0 +1,14 @@
+{
+  "name": "source-clipper",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/sources.test.mjs",
+    "test:chrome": "node tests/chrome-smoke.mjs"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "devDependencies": {
+    "puppeteer-core": "26.3.0"
+  }
+}

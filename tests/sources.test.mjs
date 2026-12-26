@@ -44,3 +44,16 @@ test("manifest uses temporary tab access and local storage", async () => {
   assert.equal(manifest.host_permissions, undefined);
   assert.equal(manifest.content_scripts, undefined);
 });
+
+test("manifest icons match the PNG dimensions used by Chrome", async () => {
+  const manifest = JSON.parse(await readFile(new URL("../extension/manifest.json", import.meta.url), "utf8"));
+  assert.deepEqual(Object.keys(manifest.icons), ["16", "32", "48", "128"]);
+  for (const [size, path] of Object.entries(manifest.icons)) {
+    const png = await readFile(new URL("../extension/" + path, import.meta.url));
+    assert.equal(png.subarray(12, 16).toString("ascii"), "IHDR");
+    assert.equal(png.readUInt32BE(16), Number(size));
+    assert.equal(png.readUInt32BE(20), Number(size));
+  }
+  assert.equal(manifest.action.default_icon["16"], manifest.icons["16"]);
+  assert.equal(manifest.action.default_icon["32"], manifest.icons["32"]);
+});
