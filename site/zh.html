@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="在 Chrome 中保存网页来源、记录研究笔记并导出引用。">
+  <link rel="icon" href="icon.png">
+  <link rel="alternate" hreflang="en" href="./">
+  <link rel="stylesheet" href="style.css">
+  <title>Source Clipper · Chrome 网页来源整理工具</title>
+</head>
+<body>
+  <header class="shell">
+    <a class="brand" href="zh.html"><img src="icon.png" width="32" height="32" alt="">Source Clipper</a>
+    <nav aria-label="站点导航"><a href="#install">安装</a><a href="https://github.com/FrankOnXY/source-clipper">GitHub</a><a href="./" lang="en">English</a></nav>
+  </header>
+  <main class="shell">
+    <section class="hero">
+      <div>
+        <h1>把用到的来源留在手边</h1>
+        <p>在 Chrome 里保存当前网页，阅读时补上笔记，写文章时一键导出引用。</p>
+        <a class="primary" href="https://github.com/FrankOnXY/source-clipper/releases/latest">下载 Chrome 扩展</a>
+      </div>
+      <figure><img src="popup.png" width="420" alt="Chrome 扩展弹窗，显示来源标题、域名、标签和引用导出选项"><figcaption>在 Chrome 中运行的 Source Clipper</figcaption></figure>
+    </section>
+    <section class="workflow" aria-label="研究流程">
+      <article><h2>收集</h2><p>从工具栏保存当前页。扩展会清理常见跟踪参数，再根据处理后的网址去重。</p></article>
+      <article><h2>整理</h2><p>编辑标题，添加标签和笔记。按标题、域名或添加时间排序，也可搜索已保存的资料。</p></article>
+      <article><h2>导出</h2><p>预览或复制 Markdown、纯链接和 CSV。用完整的 JSON 备份在不同浏览器配置之间迁移。</p></article>
+    </section>
+    <section class="details" id="install">
+      <div><h2>在桌面 Chrome 中安装</h2>
+        <ol><li>在 GitHub Releases 下载并解压 ZIP。</li><li>打开 <code>chrome://extensions</code>，开启开发者模式。</li><li>选择「加载已解压的扩展程序」，打开包含 <code>manifest.json</code> 的目录。</li></ol>
+      </div>
+      <div><h2>数据保存在本地</h2><p>来源保存在当前 Chrome 配置中。扩展仅临时读取当前标签页，并使用本地存储。使用时无需账号，也无需授予所有网站的访问权限。</p><a href="https://github.com/FrankOnXY/source-clipper/actions/workflows/ci.yml">查看测试和打包记录</a></div>
+    </section>
+  </main>
+  <footer class="shell"><a href="https://github.com/FrankOnXY/source-clipper/issues">反馈问题</a><a href="https://github.com/FrankOnXY/source-clipper/blob/main/LICENSE">MIT 许可证</a></footer>
+</body>
+</html>

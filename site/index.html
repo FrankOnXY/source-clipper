@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Collect web sources in Chrome, keep your research notes local, and export citations.">
+  <link rel="icon" href="icon.png">
+  <link rel="alternate" hreflang="zh-CN" href="zh.html">
+  <link rel="stylesheet" href="style.css">
+  <title>Source Clipper · Web research for Chrome</title>
+</head>
+<body>
+  <header class="shell">
+    <a class="brand" href="./"><img src="icon.png" width="32" height="32" alt="">Source Clipper</a>
+    <nav aria-label="Navigation"><a href="#install">Install</a><a href="https://github.com/FrankOnXY/source-clipper">GitHub</a><a href="zh.html" lang="zh-CN">简体中文</a></nav>
+  </header>
+  <main class="shell">
+    <section class="hero">
+      <div>
+        <h1>Keep track of the sources you cite.</h1>
+        <p>Save the current page from Chrome, add context as you read, and export the sources you actually used.</p>
+        <a class="primary" href="https://github.com/FrankOnXY/source-clipper/releases/latest">Download for Chrome</a>
+      </div>
+      <figure><img src="popup.png" width="420" alt="Chrome popup with saved article titles, domains, tags and citation controls"><figcaption>Source Clipper running in Chrome</figcaption></figure>
+    </section>
+    <section class="workflow" aria-label="Research workflow">
+      <article><h2>Collect</h2><p>Save the active tab from the toolbar. Common tracking parameters are removed before the extension checks for a duplicate.</p></article>
+      <article><h2>Organize</h2><p>Edit titles, add tags and notes, and search the collection. Sort by domain, title or when a link was added.</p></article>
+      <article><h2>Export</h2><p>Preview or copy Markdown, plain URLs and CSV. Export a full JSON backup to move the collection between profiles.</p></article>
+    </section>
+    <section class="details" id="install">
+      <div><h2>Install in desktop Chrome</h2>
+        <ol><li>Download the ZIP from GitHub Releases and extract it.</li><li>Open <code>chrome://extensions</code> and enable Developer mode.</li><li>Choose <strong>Load unpacked</strong> and select the folder with <code>manifest.json</code>.</li></ol>
+      </div>
+      <div><h2>Local by design</h2><p>Saved sources are stored in your Chrome profile. The extension uses temporary access to the active tab and local storage. It runs without an account, analytics or site-wide permissions.</p><a href="https://github.com/FrankOnXY/source-clipper/actions/workflows/ci.yml">View test and packaging runs</a></div>
+    </section>
+  </main>
+  <footer class="shell"><a href="https://github.com/FrankOnXY/source-clipper/issues">Report an issue</a><a href="https://github.com/FrankOnXY/source-clipper/blob/main/LICENSE">MIT License</a></footer>
+</body>
+</html>
