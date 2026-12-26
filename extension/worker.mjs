@@ -1,10 +1,12 @@
 import { normalizeSource, SOURCE_LIMIT } from "./sources.mjs";
 
+import { normalizeRecord } from "./records.mjs";
+
 export const STORE_KEY = "sources";
 
 export async function handleSourcesRequest(message, storage) {
   const { [STORE_KEY]: stored = [] } = await storage.get(STORE_KEY);
-  const sources = Array.isArray(stored) ? stored : [];
+  const sources = Array.isArray(stored) ? stored.map(normalizeRecord) : [];
   switch (message?.type) {
     case "list":
       return { sources };

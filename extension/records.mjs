@@ -30,7 +30,7 @@ export function normalizeRecord(record) {
   if (!record || typeof record !== "object" || Array.isArray(record)) {
     throw new Error("Each source must be an object.");
   }
-  const source = normalizeSource(record.url, record.title);
+  const source = normalizeSource(record.url, record.title, Infinity);
   return {
     ...source,
     tags: normalizeTags(record.tags ?? []),

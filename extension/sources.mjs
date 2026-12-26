@@ -10,8 +10,8 @@ export function normalizeTitle(value) {
   return Array.from(text).slice(0, titleLimit).join("");
 }
 
-export function normalizeSource(rawUrl, rawTitle) {
-  if (typeof rawUrl !== "string" || rawUrl.length > MAX_URL_LENGTH) {
+export function normalizeSource(rawUrl, rawTitle, maxLength = MAX_URL_LENGTH) {
+  if (typeof rawUrl !== "string" || rawUrl.length > maxLength) {
     throw new Error("Open an HTTP or HTTPS page with a URL of at most 8192 characters.");
   }
   let url;
@@ -31,7 +31,7 @@ export function normalizeSource(rawUrl, rawTitle) {
   if (remaining.length !== parts.length) {
     url.search = remaining.join("&");
   }
-  if (url.href.length > MAX_URL_LENGTH) {
+  if (url.href.length > maxLength) {
     throw new Error("The normalized URL exceeds 8192 characters.");
   }
   const title = normalizeTitle(rawTitle);
