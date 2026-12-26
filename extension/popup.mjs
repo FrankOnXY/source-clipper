@@ -6,6 +6,8 @@ const save = document.querySelector("#save");
 const status = document.querySelector("#status");
 const undo = document.querySelector("#undo");
 const list = document.querySelector("#sources");
+const selectResults = document.querySelector("#select-results");
+const clearSelection = document.querySelector("#clear-selection");
 const count = document.querySelector("#count");
 const empty = document.querySelector("#empty");
 const filter = document.querySelector("#filter");
@@ -67,6 +69,9 @@ function render() {
   count.textContent = items.length === sources.length
     ? sources.length + (sources.length === 1 ? " source" : " sources")
     : items.length + " of " + sources.length + " sources";
+  if (selected.size) count.textContent += " · " + selected.size + " selected";
+  selectResults.disabled = items.length === 0 || items.every((source) => selected.has(source.url));
+  clearSelection.hidden = selected.size === 0;
   empty.hidden = items.length > 0;
   empty.textContent = sources.length ? "No matching sources." : "No sources saved yet.";
   for (const item of items) {
@@ -205,6 +210,17 @@ undo.addEventListener("click", async () => {
   } finally {
     undo.disabled = false;
   }
+});
+
+selectResults.addEventListener("click", () => {
+  for (const source of filtered()) selected.add(source.url);
+  render();
+  if (selectResults.disabled) clearSelection.focus();
+});
+clearSelection.addEventListener("click", () => {
+  selected.clear();
+  render();
+  (selectResults.disabled ? filter : selectResults).focus();
 });
 
 filter.addEventListener("input", render);
