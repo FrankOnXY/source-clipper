@@ -37,9 +37,20 @@ export async function handleSourcesRequest(message, storage) {
       return { sources: next, updated };
     }
     case "remove": {
-      const next = sources.filter((item) => item.url !== message.url);
+      const index = sources.findIndex((source) => source.url === message.url);
+      if (index === -1) return { sources, removed: null };
+      const next = sources.toSpliced(index, 1);
       await storage.set({ [STORE_KEY]: next });
-      return { sources: next };
+      return { sources: next, removed: sources[index], index };
+    }
+    case "restore": {
+      const restored = normalizeRecord(message.source);
+      if (sources.some((source) => source.url === restored.url)) return { sources, restored: false };
+      if (sources.length >= SOURCE_LIMIT) throw new Error("The list holds up to 500 sources.");
+      const index = Number.isInteger(message.index) ? Math.max(0, Math.min(message.index, sources.length)) : 0;
+      const next = sources.toSpliced(index, 0, restored);
+      await storage.set({ [STORE_KEY]: next });
+      return { sources: next, restored: true };
     }
     default:
       throw new Error("Unknown source action.");
