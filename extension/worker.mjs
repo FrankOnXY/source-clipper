@@ -3,11 +3,7 @@ import { normalizeSource } from "./sources.mjs";
 export const STORE_KEY = "sources";
 const LIMIT = 500;
 
-export function handleSourcesRequest(message, storage) {
-  return applyRequest(message, storage);
-}
-
-async function applyRequest(message, storage) {
+export async function handleSourcesRequest(message, storage) {
   const { [STORE_KEY]: stored = [] } = await storage.get(STORE_KEY);
   const sources = Array.isArray(stored) ? stored : [];
   switch (message?.type) {
@@ -39,7 +35,7 @@ if (typeof chrome !== "undefined" && chrome.runtime?.onMessage) {
   let queue = Promise.resolve();
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (sender.id !== chrome.runtime.id) return false;
-    const operation = queue.then(() => applyRequest(message, chrome.storage.local));
+    const operation = queue.then(() => handleSourcesRequest(message, chrome.storage.local));
     queue = operation.then(() => {}, () => {});
     operation.then(
       (result) => sendResponse(result),
