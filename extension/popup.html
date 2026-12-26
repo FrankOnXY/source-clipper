@@ -36,6 +36,7 @@
         <button id="copy-markdown" type="button">Copy Markdown</button>
         <button id="copy-urls" type="button">Copy URLs</button>
         <button id="copy-csv" type="button">Copy CSV</button>
+        <button id="preview-export" type="button">Preview</button>
       </div>
       <div class="result-bar">
         <p id="count" aria-live="polite"></p>
@@ -61,6 +62,20 @@
         <button id="cancel-edit" type="button">Cancel</button>
         <button id="save-edit" class="primary" type="submit">Save changes</button>
       </div>
+    </form>
+  </dialog>
+  <dialog id="export-dialog" aria-labelledby="export-title">
+    <form method="dialog">
+      <h2 id="export-title">Export preview</h2>
+      <label>Format
+        <select id="preview-format">
+          <option value="markdown">Markdown</option>
+          <option value="urls">Plain URLs</option>
+          <option value="csv">CSV</option>
+        </select>
+      </label>
+      <label>Export text <textarea id="export-text" readonly rows="8" spellcheck="false"></textarea></label>
+      <div class="dialog-actions"><button type="submit">Close</button></div>
     </form>
   </dialog>
 </body>

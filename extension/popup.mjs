@@ -14,6 +14,10 @@ const filter = document.querySelector("#filter");
 const sort = document.querySelector("#sort");
 const tagFilter = document.querySelector("#tag-filter");
 const copyMarkdown = document.querySelector("#copy-markdown");
+const previewExport = document.querySelector("#preview-export");
+const exportDialog = document.querySelector("#export-dialog");
+const previewFormat = document.querySelector("#preview-format");
+const exportText = document.querySelector("#export-text");
 const copyCsv = document.querySelector("#copy-csv");
 const copyUrls = document.querySelector("#copy-urls");
 const editor = document.querySelector("#editor");
@@ -70,7 +74,7 @@ function render() {
   const items = filtered();
   const previous = document.activeElement?.dataset;
   list.replaceChildren();
-  copyMarkdown.disabled = copyUrls.disabled = copyCsv.disabled = exportItems().length === 0;
+  copyMarkdown.disabled = copyUrls.disabled = copyCsv.disabled = previewExport.disabled = exportItems().length === 0;
   count.textContent = items.length === sources.length
     ? sources.length + (sources.length === 1 ? " source" : " sources")
     : items.length + " of " + sources.length + " sources";
@@ -164,6 +168,16 @@ function render() {
   }
 }
 
+function renderExportPreview() {
+  exportText.value = formatSources(exportItems(), previewFormat.value);
+}
+
+function openExportPreview(format = "markdown") {
+  previewFormat.value = format;
+  renderExportPreview();
+  exportDialog.showModal();
+}
+
 async function copy(format) {
   const items = exportItems();
   if (!items.length) return;
@@ -234,6 +248,8 @@ sort.addEventListener("change", render);
 copyMarkdown.addEventListener("click", () => copy("markdown"));
 copyUrls.addEventListener("click", () => copy("urls"));
 copyCsv.addEventListener("click", () => copy("csv"));
+previewExport.addEventListener("click", () => openExportPreview());
+previewFormat.addEventListener("change", renderExportPreview);
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes.sources) {
     sources = changes.sources.newValue ?? [];
