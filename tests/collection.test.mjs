@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { exportBackup, parseBackup } from "../extension/backup.mjs";
 import { normalizeRecord, normalizeTags } from "../extension/records.mjs";
-import { listTags, searchSources, sortSources } from "../extension/search.mjs";
+import { exportSources, listTags, searchSources, sortSources } from "../extension/search.mjs";
 
 const old = { url: "https://example.org/", title: "Archive" };
 const record = {
@@ -53,4 +53,12 @@ test("invalid entries are reported by number before import", () => {
   const backup = exportBackup([record, { title: "Local file", url: "file:///tmp/fixture.txt" }]);
   assert.throws(() => parseBackup(backup), /Backup source 2 is invalid/u);
   assert.throws(() => parseBackup('{"format":"source-clipper","version":2,"sources":[]}'), /version 1/u);
+});
+
+test("selection persists across filters and follows the chosen export ordering", () => {
+  const sources = [record, old];
+  const visible = [record];
+  assert.deepEqual(exportSources(sources, visible, new Set(), "newest"), visible);
+  assert.deepEqual(exportSources(sources, visible, new Set([old.url]), "newest"), [old]);
+  assert.deepEqual(exportSources(sources, visible, new Set([old.url, record.url]), "title"), [old, record]);
 });
