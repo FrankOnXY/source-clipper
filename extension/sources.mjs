@@ -40,9 +40,21 @@ export function normalizeSource(rawUrl, rawTitle) {
 
 export function formatSources(sources, format) {
   if (format === "urls") return sources.map((source) => source.url).join("\n");
+  if (format === "csv") {
+    const rows = sources.map((source) => [
+      source.title, source.url, (source.tags ?? []).join("; "), source.note ?? "", source.savedAt ?? "",
+    ]);
+    return [["Title", "URL", "Tags", "Note", "Saved at"], ...rows]
+      .map((row) => row.map(csvCell).join(",")).join("\r\n");
+  }
   if (format !== "markdown") throw new Error("Unknown export format.");
   return sources.map((source) => {
     const title = source.title.replace(/[\\[\]*_`<>~&]/gu, "\\$&");
     return "- [" + title + "](<" + source.url + ">)";
   }).join("\n");
+}
+
+function csvCell(value) {
+  const literal = /^[\s\u0000-\u001f]*[=+@-]/u.test(value) ? "'" + value : value;
+  return '"' + literal.replaceAll('"', '""') + '"';
 }
