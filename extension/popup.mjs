@@ -5,6 +5,7 @@ const page = document.querySelector("#page");
 const save = document.querySelector("#save");
 const status = document.querySelector("#status");
 const list = document.querySelector("#sources");
+const count = document.querySelector("#count");
 const empty = document.querySelector("#empty");
 const filter = document.querySelector("#filter");
 const sort = document.querySelector("#sort");
@@ -36,6 +37,9 @@ function render() {
   const items = filtered();
   list.replaceChildren();
   copyMarkdown.disabled = copyUrls.disabled = items.length === 0;
+  count.textContent = items.length === sources.length
+    ? sources.length + (sources.length === 1 ? " source" : " sources")
+    : items.length + " of " + sources.length + " sources";
   empty.hidden = items.length > 0;
   empty.textContent = sources.length ? "No matching sources." : "No sources saved yet.";
   for (const item of items) {
@@ -91,6 +95,7 @@ try {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   current = normalizeSource(tab?.url, tab?.title);
   page.textContent = current.title;
+  save.disabled = false;
 } catch (error) {
   page.textContent = error.message;
   save.disabled = true;

@@ -14,7 +14,7 @@
         <img src="icons/icon-32.png" width="24" height="24" alt="">
         <h1>Source Clipper</h1>
       </div>
-      <button class="primary" id="save" type="button">Save current page</button>
+      <button class="primary" id="save" type="button" disabled>Save current page</button>
     </header>
     <p id="page" class="current" aria-label="Current page"></p>
     <section aria-label="Saved sources">
@@ -34,6 +34,7 @@
         <button id="copy-markdown" type="button">Copy Markdown</button>
         <button id="copy-urls" type="button">Copy URLs</button>
       </div>
+      <p id="count" aria-live="polite"></p>
       <ul id="sources"></ul>
       <p id="empty">No sources saved yet.</p>
     </section>
