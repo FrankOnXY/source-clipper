@@ -23,6 +23,19 @@ export async function handleSourcesRequest(message, storage) {
       await storage.set({ [STORE_KEY]: next });
       return { sources: next, saved: true };
     }
+    case "update": {
+      const index = sources.findIndex((source) => source.url === message.url);
+      if (index === -1) throw new Error("This source is no longer in the list.");
+      const updated = normalizeRecord({
+        ...sources[index],
+        title: message.title,
+        tags: message.tags,
+        note: message.note,
+      });
+      const next = sources.with(index, updated);
+      await storage.set({ [STORE_KEY]: next });
+      return { sources: next, updated };
+    }
     case "remove": {
       const next = sources.filter((item) => item.url !== message.url);
       await storage.set({ [STORE_KEY]: next });
