@@ -1,4 +1,4 @@
-import { listTags, searchSources } from "./search.mjs";
+import { listTags, searchSources, sortSources } from "./search.mjs";
 import { formatSources, normalizeSource } from "./sources.mjs";
 
 const page = document.querySelector("#page");
@@ -7,6 +7,7 @@ const status = document.querySelector("#status");
 const list = document.querySelector("#sources");
 const empty = document.querySelector("#empty");
 const filter = document.querySelector("#filter");
+const sort = document.querySelector("#sort");
 const tagFilter = document.querySelector("#tag-filter");
 const copyMarkdown = document.querySelector("#copy-markdown");
 const copyUrls = document.querySelector("#copy-urls");
@@ -20,7 +21,7 @@ async function request(message) {
 }
 
 function filtered() {
-  return searchSources(sources, filter.value, tagFilter.value);
+  return sortSources(searchSources(sources, filter.value, tagFilter.value), sort.value);
 }
 
 function renderTags() {
@@ -76,6 +77,7 @@ async function copy(format) {
 
 filter.addEventListener("input", render);
 tagFilter.addEventListener("change", render);
+sort.addEventListener("change", render);
 copyMarkdown.addEventListener("click", () => copy("markdown"));
 copyUrls.addEventListener("click", () => copy("urls"));
 chrome.storage.onChanged.addListener((changes, area) => {
