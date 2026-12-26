@@ -1,0 +1,23 @@
+const trackingKeys = new Set(["fbclid", "gclid", "dclid", "msclkid", "igshid"]);
+
+export function normalizeSource(rawUrl, rawTitle) {
+  let url;
+  try {
+    url = new URL(rawUrl);
+  } catch {
+    throw new Error("Open an HTTP or HTTPS page first.");
+  }
+  if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) {
+    throw new Error("Open a public-format HTTP or HTTPS page first.");
+  }
+  const parts = url.search.slice(1).split("&").filter(Boolean);
+  const remaining = parts.filter((part) => {
+    const key = [...new URLSearchParams(part).keys()][0]?.toLowerCase() ?? "";
+    return !key.startsWith("utm_") && !trackingKeys.has(key);
+  });
+  if (remaining.length !== parts.length) {
+    url.search = remaining.join("&");
+  }
+  const title = String(rawTitle ?? "").replace(/\s+/gu, " ").trim().slice(0, 300);
+  return { url: url.href, title: title || url.hostname };
+}

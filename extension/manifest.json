@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Source Clipper",
+  "version": "0.1.0",
+  "description": "Collect source links for articles and export them as Markdown.",
+  "permissions": ["activeTab"],
+  "action": {
+    "default_title": "Source Clipper",
+    "default_popup": "popup.html"
+  }
+}
