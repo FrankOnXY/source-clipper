@@ -23,3 +23,15 @@ export function listTags(sources) {
   }
   return [...tags.values()].sort((left, right) => left.localeCompare(right));
 }
+
+export function sortSources(sources, order) {
+  if (order === "oldest") return [...sources].reverse();
+  if (order === "title") return [...sources].sort((left, right) => left.title.localeCompare(right.title));
+  if (order === "domain") {
+    return [...sources].sort((left, right) => {
+      const hosts = new URL(left.url).hostname.localeCompare(new URL(right.url).hostname);
+      return hosts || left.title.localeCompare(right.title);
+    });
+  }
+  return sources;
+}
