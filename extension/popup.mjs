@@ -19,6 +19,7 @@ const editTags = document.querySelector("#edit-tags");
 const editNote = document.querySelector("#edit-note");
 const editError = document.querySelector("#edit-error");
 const saveEdit = document.querySelector("#save-edit");
+const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 let editing;
 let current;
 let sources = [];
@@ -91,6 +92,12 @@ function render() {
     const domain = document.createElement("span");
     domain.className = "domain";
     domain.textContent = new URL(item.url).hostname;
+    if (item.savedAt) {
+      const captured = document.createElement("time");
+      captured.dateTime = item.savedAt;
+      captured.textContent = dateFormat.format(new Date(item.savedAt));
+      domain.append(" · ", captured);
+    }
     details.append(link, domain);
     if (item.tags?.length) {
       const tags = document.createElement("div");
