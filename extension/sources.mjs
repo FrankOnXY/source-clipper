@@ -3,6 +3,13 @@ export const SOURCE_LIMIT = 500;
 
 const trackingKeys = new Set(["fbclid", "gclid", "dclid", "msclkid", "igshid"]);
 
+const titleLimit = 300;
+
+export function normalizeTitle(value) {
+  const text = typeof value === "string" ? value.replace(/\s+/gu, " ").trim() : "";
+  return Array.from(text).slice(0, titleLimit).join("");
+}
+
 export function normalizeSource(rawUrl, rawTitle) {
   if (typeof rawUrl !== "string" || rawUrl.length > MAX_URL_LENGTH) {
     throw new Error("Open an HTTP or HTTPS page with a URL of at most 8192 characters.");
@@ -27,7 +34,7 @@ export function normalizeSource(rawUrl, rawTitle) {
   if (url.href.length > MAX_URL_LENGTH) {
     throw new Error("The normalized URL exceeds 8192 characters.");
   }
-  const title = String(rawTitle ?? "").replace(/\s+/gu, " ").trim().slice(0, 300);
+  const title = normalizeTitle(rawTitle);
   return { url: url.href, title: title || url.hostname };
 }
 
