@@ -33,3 +33,6 @@ li { display: flex; align-items: center; gap: 9px; padding: 8px 9px; margin: 5px
 li a { flex: 1; color: var(--accent); overflow-wrap: anywhere; }
 li button { padding: 4px 7px; }
 #empty { color: var(--muted); }
+
+.source-details { min-width: 0; flex: 1; }
+.domain { display: block; color: var(--muted); font-size: .86rem; overflow-wrap: anywhere; }

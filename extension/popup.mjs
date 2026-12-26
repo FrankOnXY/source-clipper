@@ -44,6 +44,8 @@ function render() {
   empty.textContent = sources.length ? "No matching sources." : "No sources saved yet.";
   for (const item of items) {
     const row = document.createElement("li");
+    const details = document.createElement("div");
+    details.className = "source-details";
     const link = document.createElement("a");
     link.textContent = item.title;
     link.href = item.url;
@@ -63,7 +65,11 @@ function render() {
         status.textContent = error.message;
       }
     });
-    row.append(link, remove);
+    const domain = document.createElement("span");
+    domain.className = "domain";
+    domain.textContent = new URL(item.url).hostname;
+    details.append(link, domain);
+    row.append(details, remove);
     list.append(row);
   }
 }
