@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
+import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import { exportBackup, parseBackup } from "../extension/backup.mjs";
 
 const executablePath = process.env.CHROME_PATH;
 if (!executablePath) throw new Error("Set CHROME_PATH to a compatible Chrome executable.");
@@ -17,6 +21,7 @@ const server = createServer((_, response) => {
   response.end("<!doctype html><title>" + title + "</title><p>Local test source</p>");
 });
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+const scratch = await mkdtemp(join(tmpdir(), "clipper-chrome-"));
 let browser;
 try {
   browser = await puppeteer.launch({
@@ -80,6 +85,38 @@ try {
   assert.equal(await popup.$eval("#sources a", (node) => node.textContent), "Edited research source");
   await popup.click('[data-action="remove"]');
   await popup.waitForFunction(() => document.querySelectorAll("#sources li").length === 0);
+  const importPath = join(scratch, "fixture.json");
+  await writeFile(importPath, exportBackup([{
+    url: address, title: "Restored article", note: "Imported note", tags: ["Imported"],
+  }]), "utf8");
+  await popup.click(".backup-menu summary");
+  const input = await popup.$("#backup-file");
+  await input.uploadFile(importPath);
+  await popup.waitForFunction(() => document.querySelector("#status").textContent.includes("Imported 1"));
+  assert.equal(await popup.$eval("#sources a", (node) => node.textContent), "Restored article");
+  await input.uploadFile(importPath);
+  await popup.waitForFunction(() => document.querySelector("#status").textContent.includes("skipped 1"));
+  const session = await popup.createCDPSession();
+  const downloads = join(scratch, "downloads");
+  await session.send("Page.setDownloadBehavior", { behavior: "allow", downloadPath: downloads });
+  await popup.click("#backup-download");
+  await popup.waitForFunction(() => document.querySelector("#status").textContent.includes("Backup prepared"));
+  let downloaded;
+  for (let attempt = 0; attempt < 40 && !downloaded; attempt++) {
+    const files = await readdir(downloads).catch((error) => {
+      if (error.code === "ENOENT") return [];
+      throw error;
+    });
+    downloaded = files.find((name) => name.endsWith(".json"));
+    if (!downloaded) await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  assert.ok(downloaded, "Chrome should download a backup file");
+  const restored = parseBackup(await readFile(join(downloads, downloaded), "utf8"));
+  assert.equal(restored.length, 1);
+  assert.equal(restored[0].note, "Imported note");
+  await popup.click('[data-action="remove"]');
+  await popup.waitForFunction(() => document.querySelectorAll("#sources li").length === 0);
+  await popup.click(".backup-menu summary");
   if (process.env.CLIPPER_SCREENSHOT) {
     await popup.evaluate(async () => {
       await chrome.runtime.sendMessage({
@@ -102,8 +139,9 @@ try {
     await popup.screenshot({path: process.env.CLIPPER_SCREENSHOT});
   }
   console.log("Chrome " + await browser.version());
-  console.log("Toolbar capture, deduplication, search, editing, tag filter, selection, CSV preview, clipboard, and undo passed.");
+  console.log("Toolbar capture, deduplication, search, editing, tag filter, selection, CSV preview, clipboard, undo, JSON merge, and backup download passed.");
 } finally {
   await browser?.close();
   await new Promise((resolve) => server.close(resolve));
+  await rm(scratch, { recursive: true, force: true });
 }
