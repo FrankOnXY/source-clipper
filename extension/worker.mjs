@@ -1,7 +1,6 @@
-import { normalizeSource } from "./sources.mjs";
+import { normalizeSource, SOURCE_LIMIT } from "./sources.mjs";
 
 export const STORE_KEY = "sources";
-const LIMIT = 500;
 
 export async function handleSourcesRequest(message, storage) {
   const { [STORE_KEY]: stored = [] } = await storage.get(STORE_KEY);
@@ -14,7 +13,7 @@ export async function handleSourcesRequest(message, storage) {
       if (sources.some((item) => item.url === source.url)) {
         return { sources, saved: false };
       }
-      if (sources.length >= LIMIT) {
+      if (sources.length >= SOURCE_LIMIT) {
         throw new Error("The list holds up to 500 sources. Remove one to add another.");
       }
       const next = [source, ...sources];

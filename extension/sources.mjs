@@ -1,6 +1,12 @@
+export const MAX_URL_LENGTH = 8192;
+export const SOURCE_LIMIT = 500;
+
 const trackingKeys = new Set(["fbclid", "gclid", "dclid", "msclkid", "igshid"]);
 
 export function normalizeSource(rawUrl, rawTitle) {
+  if (typeof rawUrl !== "string" || rawUrl.length > MAX_URL_LENGTH) {
+    throw new Error("Open an HTTP or HTTPS page with a URL of at most 8192 characters.");
+  }
   let url;
   try {
     url = new URL(rawUrl);
@@ -17,6 +23,9 @@ export function normalizeSource(rawUrl, rawTitle) {
   });
   if (remaining.length !== parts.length) {
     url.search = remaining.join("&");
+  }
+  if (url.href.length > MAX_URL_LENGTH) {
+    throw new Error("The normalized URL exceeds 8192 characters.");
   }
   const title = String(rawTitle ?? "").replace(/\s+/gu, " ").trim().slice(0, 300);
   return { url: url.href, title: title || url.hostname };
