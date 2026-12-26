@@ -1,4 +1,4 @@
-import { searchSources } from "./search.mjs";
+import { listTags, searchSources } from "./search.mjs";
 import { formatSources, normalizeSource } from "./sources.mjs";
 
 const page = document.querySelector("#page");
@@ -7,6 +7,7 @@ const status = document.querySelector("#status");
 const list = document.querySelector("#sources");
 const empty = document.querySelector("#empty");
 const filter = document.querySelector("#filter");
+const tagFilter = document.querySelector("#tag-filter");
 const copyMarkdown = document.querySelector("#copy-markdown");
 const copyUrls = document.querySelector("#copy-urls");
 let current;
@@ -19,10 +20,18 @@ async function request(message) {
 }
 
 function filtered() {
-  return searchSources(sources, filter.value);
+  return searchSources(sources, filter.value, tagFilter.value);
+}
+
+function renderTags() {
+  const active = tagFilter.value;
+  tagFilter.replaceChildren(new Option("All tags", ""));
+  for (const tag of listTags(sources)) tagFilter.add(new Option(tag, tag.toLowerCase()));
+  if ([...tagFilter.options].some((option) => option.value === active)) tagFilter.value = active;
 }
 
 function render() {
+  renderTags();
   const items = filtered();
   list.replaceChildren();
   copyMarkdown.disabled = copyUrls.disabled = items.length === 0;
@@ -66,6 +75,7 @@ async function copy(format) {
 }
 
 filter.addEventListener("input", render);
+tagFilter.addEventListener("change", render);
 copyMarkdown.addEventListener("click", () => copy("markdown"));
 copyUrls.addEventListener("click", () => copy("urls"));
 chrome.storage.onChanged.addListener((changes, area) => {
