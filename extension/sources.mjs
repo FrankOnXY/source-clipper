@@ -21,3 +21,12 @@ export function normalizeSource(rawUrl, rawTitle) {
   const title = String(rawTitle ?? "").replace(/\s+/gu, " ").trim().slice(0, 300);
   return { url: url.href, title: title || url.hostname };
 }
+
+export function formatSources(sources, format) {
+  if (format === "urls") return sources.map((source) => source.url).join("\n");
+  if (format !== "markdown") throw new Error("Unknown export format.");
+  return sources.map((source) => {
+    const title = source.title.replace(/[\\[\]]/gu, "\\$&");
+    return "- [" + title + "](<" + source.url + ">)";
+  }).join("\n");
+}

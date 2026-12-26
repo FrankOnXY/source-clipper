@@ -1,10 +1,15 @@
-import { normalizeSource } from "./sources.mjs";
+import { formatSources, normalizeSource } from "./sources.mjs";
 
 const page = document.querySelector("#page");
 const save = document.querySelector("#save");
 const status = document.querySelector("#status");
 const list = document.querySelector("#sources");
+const empty = document.querySelector("#empty");
+const filter = document.querySelector("#filter");
+const copyMarkdown = document.querySelector("#copy-markdown");
+const copyUrls = document.querySelector("#copy-urls");
 let current;
+let sources = [];
 
 async function request(message) {
   const result = await chrome.runtime.sendMessage(message);
@@ -12,14 +17,63 @@ async function request(message) {
   return result;
 }
 
-function render(items) {
+function filtered() {
+  const query = filter.value.trim().toLowerCase();
+  return sources.filter((item) => (item.title + " " + item.url).toLowerCase().includes(query));
+}
+
+function render() {
+  const items = filtered();
   list.replaceChildren();
+  copyMarkdown.disabled = copyUrls.disabled = items.length === 0;
+  empty.hidden = items.length > 0;
+  empty.textContent = sources.length ? "No matching sources." : "No sources saved yet.";
   for (const item of items) {
     const row = document.createElement("li");
-    row.textContent = item.title;
+    const link = document.createElement("a");
+    link.textContent = item.title;
+    link.href = item.url;
+    link.title = item.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "Remove";
+    remove.setAttribute("aria-label", "Remove " + item.title);
+    remove.addEventListener("click", async () => {
+      try {
+        sources = (await request({ type: "remove", url: item.url })).sources;
+        render();
+        status.textContent = "Source removed.";
+      } catch (error) {
+        status.textContent = error.message;
+      }
+    });
+    row.append(link, remove);
     list.append(row);
   }
 }
+
+async function copy(format) {
+  const items = filtered();
+  if (!items.length) return;
+  try {
+    await navigator.clipboard.writeText(formatSources(items, format));
+    status.textContent = "Copied " + items.length + (items.length === 1 ? " source." : " sources.");
+  } catch {
+    status.textContent = "Clipboard access failed. Open the popup again and retry.";
+  }
+}
+
+filter.addEventListener("input", render);
+copyMarkdown.addEventListener("click", () => copy("markdown"));
+copyUrls.addEventListener("click", () => copy("urls"));
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes.sources) {
+    sources = changes.sources.newValue ?? [];
+    render();
+  }
+});
 
 try {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -31,16 +85,18 @@ try {
 }
 
 try {
-  render((await request({ type: "list" })).sources);
+  sources = (await request({ type: "list" })).sources;
 } catch (error) {
   status.textContent = error.message;
 }
+render();
 
 save.addEventListener("click", async () => {
   save.disabled = true;
   try {
     const result = await request({ type: "save", ...current });
-    render(result.sources);
+    sources = result.sources;
+    render();
     status.textContent = result.saved ? "Source saved." : "This source is already saved.";
   } catch (error) {
     status.textContent = error.message;
