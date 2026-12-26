@@ -42,7 +42,7 @@ export function formatSources(sources, format) {
   if (format === "urls") return sources.map((source) => source.url).join("\n");
   if (format !== "markdown") throw new Error("Unknown export format.");
   return sources.map((source) => {
-    const title = source.title.replace(/[\\[\]]/gu, "\\$&");
+    const title = source.title.replace(/[\\[\]*_`<>~&]/gu, "\\$&");
     return "- [" + title + "](<" + source.url + ">)";
   }).join("\n");
 }
