@@ -3,9 +3,16 @@
   "name": "Source Clipper",
   "version": "0.1.0",
   "description": "Collect source links for articles and export them as Markdown.",
-  "permissions": ["activeTab"],
+  "permissions": [
+    "activeTab",
+    "storage"
+  ],
   "action": {
     "default_title": "Source Clipper",
     "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "worker.mjs",
+    "type": "module"
   }
 }
