@@ -28,7 +28,10 @@ jobs:
           version="$(node -p 'require("./extension/manifest.json").version')"
           test "$GITHUB_REF_NAME" = "v$version"
       - run: npm ci --ignore-scripts
-      - run: npm test
+      - name: Check and test browser modules
+        run: |
+          for module in extension/*.mjs; do node --check "$module" || exit; done
+          npm test
       - name: Build and verify the install ZIP
         run: |
           python3 scripts/package.py
@@ -36,6 +39,7 @@ jobs:
           python3 scripts/package.py --output "$RUNNER_TEMP/source-clipper-rebuilt.zip"
           cmp dist/*.zip "$RUNNER_TEMP/source-clipper-rebuilt.zip"
           unzip -q dist/*.zip -d "$RUNNER_TEMP/unpacked-extension"
+          (cd dist && sha256sum *.zip > SHA256SUMS && sha256sum --check SHA256SUMS)
       - name: Exercise the packaged extension in Chrome
         env:
           CLIPPER_EXTENSION_PATH: ${{ runner.temp }}/unpacked-extension
@@ -44,7 +48,7 @@ jobs:
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: chrome-extension
-          path: dist/*.zip
+          path: dist/
           if-no-files-found: error
 
   release:
@@ -64,4 +68,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release create "$GITHUB_REF_NAME" dist/*.zip --verify-tag --generate-notes --title "Source Clipper $GITHUB_REF_NAME"
+        run: |
+          (cd dist && sha256sum --check SHA256SUMS)
+          gh release create "$GITHUB_REF_NAME" dist/*.zip dist/SHA256SUMS --verify-tag --generate-notes --title "Source Clipper $GITHUB_REF_NAME"
