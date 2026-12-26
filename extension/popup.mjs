@@ -21,6 +21,7 @@ const editNote = document.querySelector("#edit-note");
 const editError = document.querySelector("#edit-error");
 const saveEdit = document.querySelector("#save-edit");
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
+let editorTrigger;
 let editing;
 let current;
 let lastRemoval;
@@ -43,7 +44,8 @@ function renderTags() {
   if ([...tagFilter.options].some((option) => option.value === active)) tagFilter.value = active;
 }
 
-function openEditor(item) {
+function openEditor(item, trigger) {
+  editorTrigger = trigger;
   editing = item.url;
   editTitle.value = item.title;
   editTags.value = (item.tags ?? []).join(", ");
@@ -56,6 +58,7 @@ function openEditor(item) {
 function render() {
   renderTags();
   const items = filtered();
+  const previous = document.activeElement?.dataset;
   list.replaceChildren();
   copyMarkdown.disabled = copyUrls.disabled = items.length === 0;
   count.textContent = items.length === sources.length
@@ -75,6 +78,8 @@ function render() {
     link.rel = "noopener noreferrer";
     const remove = document.createElement("button");
     remove.type = "button";
+    remove.dataset.source = item.url;
+    remove.dataset.action = "remove";
     remove.textContent = "Remove";
     remove.setAttribute("aria-label", "Remove " + item.title);
     remove.addEventListener("click", async () => {
@@ -93,9 +98,11 @@ function render() {
     });
     const edit = document.createElement("button");
     edit.type = "button";
+    edit.dataset.source = item.url;
+    edit.dataset.action = "edit";
     edit.textContent = "Edit";
     edit.setAttribute("aria-label", "Edit " + item.title);
-    edit.addEventListener("click", () => openEditor(item));
+    edit.addEventListener("click", () => openEditor(item, edit));
     const domain = document.createElement("span");
     domain.className = "domain";
     domain.textContent = new URL(item.url).hostname;
@@ -125,6 +132,11 @@ function render() {
     row.append(details, remove, edit);
     list.append(row);
   }
+  if (previous?.source) {
+    const replacement = [...list.querySelectorAll("[data-source]")].find((control) =>
+      control.dataset.source === previous.source && control.dataset.action === previous.action);
+    (replacement ?? filter).focus({ preventScroll: true });
+  }
 }
 
 async function copy(format) {
@@ -139,6 +151,9 @@ async function copy(format) {
 }
 
 document.querySelector("#cancel-edit").addEventListener("click", () => editor.close());
+editor.addEventListener("close", () => {
+  if (!editorTrigger?.isConnected) filter.focus({ preventScroll: true });
+});
 editForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   saveEdit.disabled = true;
