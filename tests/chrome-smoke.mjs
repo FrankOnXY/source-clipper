@@ -44,6 +44,7 @@ try {
     {},
     process.env.CLIPPER_SCREENSHOT ? "Research reading list" : "Fixture [source]",
   );
+  assert.equal(await popup.$eval("body", (node) => node.clientWidth), 420);
   await popup.click("#save");
   await popup.waitForSelector("#sources a");
   assert.equal(await popup.$eval("#sources a", (node) => node.href), address);
@@ -136,7 +137,16 @@ try {
       });
     });
     await popup.waitForFunction(() => document.querySelectorAll("#sources li").length === 3);
-    await popup.screenshot({path: process.env.CLIPPER_SCREENSHOT});
+    await popup.evaluate(async () => {
+      await chrome.runtime.sendMessage({
+        type: "update", url: "https://spec.commonmark.org/",
+        title: "CommonMark specification", tags: ["Writing", "Reference"],
+        note: "Check link syntax before exporting the reading list.",
+      });
+    });
+    await popup.reload();
+    await popup.waitForFunction(() => document.querySelector("#sources .note-summary") !== null);
+    await popup.screenshot({ path: process.env.CLIPPER_SCREENSHOT });
   }
   console.log("Chrome " + await browser.version());
   console.log("Toolbar capture, deduplication, search, editing, tag filter, selection, CSV preview, clipboard, undo, JSON merge, and backup download passed.");
