@@ -26,6 +26,7 @@ let editing;
 let current;
 let lastRemoval;
 let sources = [];
+const selected = new Set();
 
 async function request(message) {
   const result = await chrome.runtime.sendMessage(message);
@@ -57,6 +58,8 @@ function openEditor(item, trigger) {
 
 function render() {
   renderTags();
+  const available = new Set(sources.map((source) => source.url));
+  for (const url of selected) if (!available.has(url)) selected.delete(url);
   const items = filtered();
   const previous = document.activeElement?.dataset;
   list.replaceChildren();
@@ -68,6 +71,18 @@ function render() {
   empty.textContent = sources.length ? "No matching sources." : "No sources saved yet.";
   for (const item of items) {
     const row = document.createElement("li");
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.className = "source-selection";
+    checkbox.checked = selected.has(item.url);
+    checkbox.dataset.source = item.url;
+    checkbox.dataset.action = "select";
+    checkbox.setAttribute("aria-label", "Select " + item.title);
+    checkbox.addEventListener("change", () => {
+      if (checkbox.checked) selected.add(item.url);
+      else selected.delete(item.url);
+      render();
+    });
     const details = document.createElement("div");
     details.className = "source-details";
     const link = document.createElement("a");
@@ -129,7 +144,7 @@ function render() {
       note.textContent = item.note;
       details.append(note);
     }
-    row.append(details, remove, edit);
+    row.append(checkbox, details, remove, edit);
     list.append(row);
   }
   if (previous?.source) {
