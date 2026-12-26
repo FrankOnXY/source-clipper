@@ -57,3 +57,26 @@ test("manifest icons match the PNG dimensions used by Chrome", async () => {
   assert.equal(manifest.action.default_icon["16"], manifest.icons["16"]);
   assert.equal(manifest.action.default_icon["32"], manifest.icons["32"]);
 });
+
+test("preserves the full final emoji at the title size boundary", () => {
+  const input = "a".repeat(299) + "🌱z";
+  assert.equal(normalizeSource("https://example.org", input).title, "a".repeat(299) + "🌱");
+});
+
+test("rejects oversize raw and percent-encoded captures", () => {
+  assert.throws(() => normalizeSource("https://example.org/" + "a".repeat(8192), "Title"), /8192/u);
+  assert.throws(() => normalizeSource("https://example.org/" + "测".repeat(1000), "Title"), /8192/u);
+});
+
+test("exports Markdown metacharacters as literal title text", () => {
+  const source = { title: "A <tag> & _title_", url: "https://example.org/" };
+  assert.equal(formatSources([source], "markdown"), "- [A \\<tag\\> \\& \\_title\\_](<https://example.org/>)");
+});
+
+test("CSV escapes formula-like values and quoted multiline notes", () => {
+  const data = formatSources([
+    { title: "=total", url: "https://example.org/", tags: ["A", "B"], note: 'Line 1\n"He said"' },
+  ], "csv");
+  assert.equal(data, '"Title","URL","Tags","Note","Saved at"\r\n' +
+    '"\'=total","https://example.org/","A; B","Line 1\n""He said""",""');
+});

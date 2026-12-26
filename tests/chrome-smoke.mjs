@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
+import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import { exportBackup, parseBackup } from "../extension/backup.mjs";
 
 const executablePath = process.env.CHROME_PATH;
 if (!executablePath) throw new Error("Set CHROME_PATH to a compatible Chrome executable.");
@@ -17,6 +21,7 @@ const server = createServer((_, response) => {
   response.end("<!doctype html><title>" + title + "</title><p>Local test source</p>");
 });
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+const scratch = await mkdtemp(join(tmpdir(), "clipper-chrome-"));
 let browser;
 try {
   browser = await puppeteer.launch({
@@ -35,10 +40,12 @@ try {
     candidate.url() === "chrome-extension://" + extension.id + "/popup.html");
   const popup = await target.asPage();
   await popup.waitForFunction(
-    (title) => document.querySelector("#page").textContent === title,
+    (title) => document.querySelector("#page").textContent === title &&
+      !document.querySelector("#save").disabled,
     {},
     process.env.CLIPPER_SCREENSHOT ? "Research reading list" : "Fixture [source]",
   );
+  assert.equal(await popup.$eval("body", (node) => node.clientWidth), 420);
   await popup.click("#save");
   await popup.waitForSelector("#sources a");
   assert.equal(await popup.$eval("#sources a", (node) => node.href), address);
@@ -53,8 +60,65 @@ try {
   });
   await popup.click("#copy-markdown");
   await popup.waitForFunction(() => document.querySelector("#status").textContent.includes("Copied 1 source"));
-  await popup.click("#sources button");
+  await popup.click('[data-action="edit"]');
+  await popup.waitForSelector("#editor[open]");
+  await popup.$eval("#edit-title", (input) => { input.value = "Edited research source"; });
+  await popup.type("#edit-tags", "Background, context");
+  await popup.type("#edit-note", "Follow up on methodology.");
+  await popup.click("#save-edit");
+  await popup.waitForFunction(() => document.querySelector("#sources a")?.textContent === "Edited research source");
+  assert.equal(await popup.$eval("#sources .tags", (node) => node.textContent), "Background, context");
+  assert.match(await popup.$eval("#sources .note-summary", (node) => node.textContent), /methodology/u);
+  await popup.select("#tag-filter", "background, context");
+  await popup.click("#select-results");
+  assert.match(await popup.$eval("#count", (node) => node.textContent), /1 selected/u);
+  await popup.click("#preview-export");
+  await popup.select("#preview-format", "csv");
+  assert.match(await popup.$eval("#export-text", (node) => node.value), /"Edited research source"/u);
+  await popup.click("#select-export");
+  assert.ok(await popup.$eval("#export-text", (node) => node.selectionEnd > 0));
+  await popup.click('#export-dialog button[type="submit"]');
+  await popup.click("#clear-selection");
+  await popup.select("#tag-filter", "");
+  await popup.click('[data-action="remove"]');
   await popup.waitForFunction(() => document.querySelectorAll("#sources li").length === 0);
+  await popup.click("#undo");
+  await popup.waitForSelector("#sources a");
+  assert.equal(await popup.$eval("#sources a", (node) => node.textContent), "Edited research source");
+  await popup.click('[data-action="remove"]');
+  await popup.waitForFunction(() => document.querySelectorAll("#sources li").length === 0);
+  const importPath = join(scratch, "fixture.json");
+  await writeFile(importPath, exportBackup([{
+    url: address, title: "Restored article", note: "Imported note", tags: ["Imported"],
+  }]), "utf8");
+  await popup.click(".backup-menu summary");
+  const input = await popup.$("#backup-file");
+  await input.uploadFile(importPath);
+  await popup.waitForFunction(() => document.querySelector("#status").textContent.includes("Imported 1"));
+  assert.equal(await popup.$eval("#sources a", (node) => node.textContent), "Restored article");
+  await input.uploadFile(importPath);
+  await popup.waitForFunction(() => document.querySelector("#status").textContent.includes("skipped 1"));
+  const session = await popup.createCDPSession();
+  const downloads = join(scratch, "downloads");
+  await session.send("Page.setDownloadBehavior", { behavior: "allow", downloadPath: downloads });
+  await popup.click("#backup-download");
+  await popup.waitForFunction(() => document.querySelector("#status").textContent.includes("Backup prepared"));
+  let downloaded;
+  for (let attempt = 0; attempt < 40 && !downloaded; attempt++) {
+    const files = await readdir(downloads).catch((error) => {
+      if (error.code === "ENOENT") return [];
+      throw error;
+    });
+    downloaded = files.find((name) => name.endsWith(".json"));
+    if (!downloaded) await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  assert.ok(downloaded, "Chrome should download a backup file");
+  const restored = parseBackup(await readFile(join(downloads, downloaded), "utf8"));
+  assert.equal(restored.length, 1);
+  assert.equal(restored[0].note, "Imported note");
+  await popup.click('[data-action="remove"]');
+  await popup.waitForFunction(() => document.querySelectorAll("#sources li").length === 0);
+  await popup.click(".backup-menu summary");
   if (process.env.CLIPPER_SCREENSHOT) {
     await popup.evaluate(async () => {
       await chrome.runtime.sendMessage({
@@ -74,11 +138,21 @@ try {
       });
     });
     await popup.waitForFunction(() => document.querySelectorAll("#sources li").length === 3);
-    await popup.screenshot({path: process.env.CLIPPER_SCREENSHOT});
+    await popup.evaluate(async () => {
+      await chrome.runtime.sendMessage({
+        type: "update", url: "https://spec.commonmark.org/",
+        title: "CommonMark specification", tags: ["Writing", "Reference"],
+        note: "Check link syntax before exporting the reading list.",
+      });
+    });
+    await popup.reload();
+    await popup.waitForFunction(() => document.querySelector("#sources .note-summary") !== null);
+    await popup.screenshot({ path: process.env.CLIPPER_SCREENSHOT });
   }
   console.log("Chrome " + await browser.version());
-  console.log("Toolbar action, active tab capture, deduplication, filter, clipboard, and removal passed.");
+  console.log("Toolbar capture, deduplication, search, editing, tag filter, selection, CSV preview, clipboard, undo, JSON merge, and backup download passed.");
 } finally {
   await browser?.close();
   await new Promise((resolve) => server.close(resolve));
+  await rm(scratch, { recursive: true, force: true });
 }

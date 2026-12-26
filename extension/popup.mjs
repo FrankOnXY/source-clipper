@@ -1,15 +1,42 @@
+import { exportBackup, MAX_BACKUP_BYTES } from "./backup.mjs";
+import { exportSources, listTags, searchSources, sortSources } from "./search.mjs";
 import { formatSources, normalizeSource } from "./sources.mjs";
 
 const page = document.querySelector("#page");
 const save = document.querySelector("#save");
 const status = document.querySelector("#status");
+const undo = document.querySelector("#undo");
+const backupFile = document.querySelector("#backup-file");
+const backupImport = document.querySelector("#backup-import");
 const list = document.querySelector("#sources");
+const selectResults = document.querySelector("#select-results");
+const clearSelection = document.querySelector("#clear-selection");
+const count = document.querySelector("#count");
 const empty = document.querySelector("#empty");
 const filter = document.querySelector("#filter");
+const sort = document.querySelector("#sort");
+const tagFilter = document.querySelector("#tag-filter");
 const copyMarkdown = document.querySelector("#copy-markdown");
+const previewExport = document.querySelector("#preview-export");
+const exportDialog = document.querySelector("#export-dialog");
+const previewFormat = document.querySelector("#preview-format");
+const exportText = document.querySelector("#export-text");
+const copyCsv = document.querySelector("#copy-csv");
 const copyUrls = document.querySelector("#copy-urls");
+const editor = document.querySelector("#editor");
+const editForm = document.querySelector("#edit-form");
+const editTitle = document.querySelector("#edit-title");
+const editTags = document.querySelector("#edit-tags");
+const editNote = document.querySelector("#edit-note");
+const editError = document.querySelector("#edit-error");
+const saveEdit = document.querySelector("#save-edit");
+const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
+let editorTrigger;
+let editing;
 let current;
+let lastRemoval;
 let sources = [];
+const selected = new Set();
 
 async function request(message) {
   const result = await chrome.runtime.sendMessage(message);
@@ -18,18 +45,63 @@ async function request(message) {
 }
 
 function filtered() {
-  const query = filter.value.trim().toLowerCase();
-  return sources.filter((item) => (item.title + " " + item.url).toLowerCase().includes(query));
+  return sortSources(searchSources(sources, filter.value, tagFilter.value), sort.value);
+}
+
+function exportItems() {
+  return exportSources(sources, filtered(), selected, sort.value);
+}
+
+function renderTags() {
+  const active = tagFilter.value;
+  tagFilter.replaceChildren(new Option("All tags", ""));
+  for (const tag of listTags(sources)) tagFilter.add(new Option(tag, tag.toLowerCase()));
+  if ([...tagFilter.options].some((option) => option.value === active)) tagFilter.value = active;
+}
+
+function openEditor(item, trigger) {
+  editorTrigger = trigger;
+  editing = item.url;
+  editTitle.value = item.title;
+  editTags.value = (item.tags ?? []).join("\n");
+  editNote.value = item.note ?? "";
+  editError.textContent = "";
+  editor.showModal();
+  editTitle.focus();
 }
 
 function render() {
+  renderTags();
+  const available = new Set(sources.map((source) => source.url));
+  for (const url of selected) if (!available.has(url)) selected.delete(url);
   const items = filtered();
+  const previous = document.activeElement?.dataset;
   list.replaceChildren();
-  copyMarkdown.disabled = copyUrls.disabled = items.length === 0;
+  copyMarkdown.disabled = copyUrls.disabled = copyCsv.disabled = previewExport.disabled = exportItems().length === 0;
+  count.textContent = items.length === sources.length
+    ? sources.length + (sources.length === 1 ? " source" : " sources")
+    : items.length + " of " + sources.length + " sources";
+  if (selected.size) count.textContent += " · " + selected.size + " selected";
+  selectResults.disabled = items.length === 0 || items.every((source) => selected.has(source.url));
+  clearSelection.hidden = selected.size === 0;
   empty.hidden = items.length > 0;
   empty.textContent = sources.length ? "No matching sources." : "No sources saved yet.";
   for (const item of items) {
     const row = document.createElement("li");
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.className = "source-selection";
+    checkbox.checked = selected.has(item.url);
+    checkbox.dataset.source = item.url;
+    checkbox.dataset.action = "select";
+    checkbox.setAttribute("aria-label", "Select " + item.title);
+    checkbox.addEventListener("change", () => {
+      if (checkbox.checked) selected.add(item.url);
+      else selected.delete(item.url);
+      render();
+    });
+    const details = document.createElement("div");
+    details.className = "source-details";
     const link = document.createElement("a");
     link.textContent = item.title;
     link.href = item.url;
@@ -38,36 +110,204 @@ function render() {
     link.rel = "noopener noreferrer";
     const remove = document.createElement("button");
     remove.type = "button";
+    remove.dataset.source = item.url;
+    remove.dataset.action = "remove";
     remove.textContent = "Remove";
     remove.setAttribute("aria-label", "Remove " + item.title);
     remove.addEventListener("click", async () => {
       try {
-        sources = (await request({ type: "remove", url: item.url })).sources;
+        const result = await request({ type: "remove", url: item.url });
+        sources = result.sources;
+        if (result.removed) {
+          lastRemoval = { source: result.removed, index: result.index };
+          undo.hidden = false;
+        }
         render();
-        status.textContent = "Source removed.";
+        status.textContent = result.removed ? "Source removed." : "Source was already removed.";
       } catch (error) {
         status.textContent = error.message;
       }
     });
-    row.append(link, remove);
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.dataset.source = item.url;
+    edit.dataset.action = "edit";
+    edit.textContent = "Edit";
+    edit.setAttribute("aria-label", "Edit " + item.title);
+    edit.addEventListener("click", () => openEditor(item, edit));
+    const domain = document.createElement("span");
+    domain.className = "domain";
+    domain.textContent = new URL(item.url).hostname;
+    if (item.savedAt) {
+      const captured = document.createElement("time");
+      captured.dateTime = item.savedAt;
+      captured.textContent = dateFormat.format(new Date(item.savedAt));
+      domain.append(" · ", captured);
+    }
+    details.append(link, domain);
+    if (item.tags?.length) {
+      const tags = document.createElement("div");
+      tags.className = "tags";
+      for (const value of item.tags) {
+        const tag = document.createElement("span");
+        tag.textContent = value;
+        tags.append(tag);
+      }
+      details.append(tags);
+    }
+    if (item.note) {
+      const note = document.createElement("span");
+      note.className = "note-summary";
+      note.textContent = item.note;
+      details.append(note);
+    }
+    row.append(checkbox, details, remove, edit);
     list.append(row);
+  }
+  if (previous?.source) {
+    const replacement = [...list.querySelectorAll("[data-source]")].find((control) =>
+      control.dataset.source === previous.source && control.dataset.action === previous.action);
+    (replacement ?? filter).focus({ preventScroll: true });
   }
 }
 
+function renderExportPreview() {
+  exportText.value = formatSources(exportItems(), previewFormat.value);
+}
+
+function selectExportText() {
+  exportText.focus();
+  exportText.select();
+}
+
+function openExportPreview(format = "markdown") {
+  previewFormat.value = format;
+  renderExportPreview();
+  exportDialog.showModal();
+}
+
 async function copy(format) {
-  const items = filtered();
+  const items = exportItems();
   if (!items.length) return;
   try {
     await navigator.clipboard.writeText(formatSources(items, format));
     status.textContent = "Copied " + items.length + (items.length === 1 ? " source." : " sources.");
   } catch {
-    status.textContent = "Clipboard access failed. Open the popup again and retry.";
+    status.textContent = "Clipboard access failed. Copy the selected text in the preview.";
+    openExportPreview(format);
+    selectExportText();
   }
 }
 
+document.querySelector("#cancel-edit").addEventListener("click", () => editor.close());
+editor.addEventListener("close", () => {
+  if (!editorTrigger?.isConnected) filter.focus({ preventScroll: true });
+});
+editForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  saveEdit.disabled = true;
+  try {
+    const result = await request({
+      type: "update",
+      url: editing,
+      title: editTitle.value,
+      tags: editTags.value.split("\n"),
+      note: editNote.value,
+    });
+    sources = result.sources;
+    editor.close();
+    render();
+    status.textContent = "Changes saved.";
+  } catch (error) {
+    editError.textContent = error.message;
+  } finally {
+    saveEdit.disabled = false;
+  }
+});
+
+undo.addEventListener("click", async () => {
+  undo.disabled = true;
+  try {
+    const result = await request({ type: "restore", ...lastRemoval });
+    sources = result.sources;
+    lastRemoval = undefined;
+    undo.hidden = true;
+    render();
+    status.textContent = result.restored ? "Source restored." : "Source is already in the collection.";
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    undo.disabled = false;
+  }
+});
+
+selectResults.addEventListener("click", () => {
+  for (const source of filtered()) selected.add(source.url);
+  render();
+  if (selectResults.disabled) clearSelection.focus();
+});
+clearSelection.addEventListener("click", () => {
+  selected.clear();
+  render();
+  (selectResults.disabled ? filter : selectResults).focus();
+});
+
+document.querySelector("#backup-download").addEventListener("click", async (event) => {
+  event.currentTarget.disabled = true;
+  const button = event.currentTarget;
+  try {
+    const { sources: currentSources } = await request({ type: "list" });
+    const blob = new Blob([exportBackup(currentSources)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const download = document.createElement("a");
+    download.href = url;
+    download.download = "source-clipper-" + new Date().toISOString().slice(0, 10) + ".json";
+    download.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    status.textContent = "Backup prepared for " + currentSources.length + " sources.";
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+
+backupImport.addEventListener("click", () => backupFile.click());
+backupFile.addEventListener("change", async () => {
+  const [file] = backupFile.files;
+  if (!file) return;
+  backupImport.disabled = true;
+  try {
+    if (file.size > MAX_BACKUP_BYTES) throw new Error("Backup files can be at most 16 MiB.");
+    const result = await request({ type: "import", text: await file.text() });
+    sources = result.sources;
+    render();
+    status.textContent = "Imported " + result.added + " · skipped " + result.skipped + " duplicates.";
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    backupFile.value = "";
+    backupImport.disabled = false;
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey &&
+      !editor.open && !exportDialog.open && !event.target.closest("input, textarea, select")) {
+    event.preventDefault();
+    filter.focus();
+  }
+});
+
 filter.addEventListener("input", render);
+tagFilter.addEventListener("change", render);
+sort.addEventListener("change", render);
 copyMarkdown.addEventListener("click", () => copy("markdown"));
 copyUrls.addEventListener("click", () => copy("urls"));
+copyCsv.addEventListener("click", () => copy("csv"));
+previewExport.addEventListener("click", () => openExportPreview());
+previewFormat.addEventListener("change", renderExportPreview);
+document.querySelector("#select-export").addEventListener("click", selectExportText);
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes.sources) {
     sources = changes.sources.newValue ?? [];
@@ -104,3 +344,5 @@ save.addEventListener("click", async () => {
     save.disabled = !current;
   }
 });
+
+save.disabled = !current;

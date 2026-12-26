@@ -1,6 +1,19 @@
+export const MAX_URL_LENGTH = 8192;
+export const SOURCE_LIMIT = 500;
+
 const trackingKeys = new Set(["fbclid", "gclid", "dclid", "msclkid", "igshid"]);
 
-export function normalizeSource(rawUrl, rawTitle) {
+const titleLimit = 300;
+
+export function normalizeTitle(value) {
+  const text = typeof value === "string" ? value.replace(/\s+/gu, " ").trim() : "";
+  return Array.from(text).slice(0, titleLimit).join("");
+}
+
+export function normalizeSource(rawUrl, rawTitle, maxLength = MAX_URL_LENGTH) {
+  if (typeof rawUrl !== "string" || rawUrl.length > maxLength) {
+    throw new Error("Open an HTTP or HTTPS page with a URL of at most 8192 characters.");
+  }
   let url;
   try {
     url = new URL(rawUrl);
@@ -18,15 +31,30 @@ export function normalizeSource(rawUrl, rawTitle) {
   if (remaining.length !== parts.length) {
     url.search = remaining.join("&");
   }
-  const title = String(rawTitle ?? "").replace(/\s+/gu, " ").trim().slice(0, 300);
+  if (url.href.length > maxLength) {
+    throw new Error("The normalized URL exceeds 8192 characters.");
+  }
+  const title = normalizeTitle(rawTitle);
   return { url: url.href, title: title || url.hostname };
 }
 
 export function formatSources(sources, format) {
   if (format === "urls") return sources.map((source) => source.url).join("\n");
+  if (format === "csv") {
+    const rows = sources.map((source) => [
+      source.title, source.url, (source.tags ?? []).join("; "), source.note ?? "", source.savedAt ?? "",
+    ]);
+    return [["Title", "URL", "Tags", "Note", "Saved at"], ...rows]
+      .map((row) => row.map(csvCell).join(",")).join("\r\n");
+  }
   if (format !== "markdown") throw new Error("Unknown export format.");
   return sources.map((source) => {
-    const title = source.title.replace(/[\\[\]]/gu, "\\$&");
+    const title = source.title.replace(/[\\[\]*_`<>~&]/gu, "\\$&");
     return "- [" + title + "](<" + source.url + ">)";
   }).join("\n");
+}
+
+function csvCell(value) {
+  const literal = /^[\s\u0000-\u001f]*[=+@-]/u.test(value) ? "'" + value : value;
+  return '"' + literal.replaceAll('"', '""') + '"';
 }

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Source Clipper",
-  "version": "0.2.0",
-  "description": "Collect source links for articles and export them as Markdown.",
+  "version": "0.3.0",
+  "description": "Save research sources with tags and notes, then export Markdown, URLs, CSV, or JSON backups.",
   "permissions": [
     "activeTab",
     "storage"

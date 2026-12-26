@@ -1,43 +1,93 @@
-import { normalizeSource } from "./sources.mjs";
+import { parseBackup } from "./backup.mjs";
+import { normalizeSource, SOURCE_LIMIT } from "./sources.mjs";
+
+import { normalizeRecord } from "./records.mjs";
 
 export const STORE_KEY = "sources";
-const LIMIT = 500;
 
 export async function handleSourcesRequest(message, storage) {
   const { [STORE_KEY]: stored = [] } = await storage.get(STORE_KEY);
-  const sources = Array.isArray(stored) ? stored : [];
+  const sources = Array.isArray(stored) ? stored.map(normalizeRecord) : [];
   switch (message?.type) {
     case "list":
       return { sources };
     case "save": {
-      const source = normalizeSource(message.url, message.title);
+      const captured = normalizeSource(message.url, message.title);
+      const source = normalizeRecord({ ...captured, savedAt: new Date().toISOString() });
       if (sources.some((item) => item.url === source.url)) {
         return { sources, saved: false };
       }
-      if (sources.length >= LIMIT) {
+      if (sources.length >= SOURCE_LIMIT) {
         throw new Error("The list holds up to 500 sources. Remove one to add another.");
       }
       const next = [source, ...sources];
       await storage.set({ [STORE_KEY]: next });
       return { sources: next, saved: true };
     }
-    case "remove": {
-      const next = sources.filter((item) => item.url !== message.url);
+    case "update": {
+      const index = sources.findIndex((source) => source.url === message.url);
+      if (index === -1) throw new Error("This source is no longer in the list.");
+      const updated = normalizeRecord({
+        ...sources[index],
+        title: message.title,
+        tags: message.tags,
+        note: message.note,
+      });
+      const next = sources.with(index, updated);
       await storage.set({ [STORE_KEY]: next });
-      return { sources: next };
+      return { sources: next, updated };
+    }
+    case "remove": {
+      const index = sources.findIndex((source) => source.url === message.url);
+      if (index === -1) return { sources, removed: null };
+      const next = sources.toSpliced(index, 1);
+      await storage.set({ [STORE_KEY]: next });
+      return { sources: next, removed: sources[index], index };
+    }
+    case "restore": {
+      const restored = normalizeRecord(message.source);
+      if (sources.some((source) => source.url === restored.url)) return { sources, restored: false };
+      if (sources.length >= SOURCE_LIMIT) throw new Error("The list holds up to 500 sources.");
+      const index = Number.isInteger(message.index) ? Math.max(0, Math.min(message.index, sources.length)) : 0;
+      const next = sources.toSpliced(index, 0, restored);
+      await storage.set({ [STORE_KEY]: next });
+      return { sources: next, restored: true };
+    }
+    case "import": {
+      const candidates = parseBackup(message.text);
+      const known = new Set(sources.map((source) => source.url));
+      const added = [];
+      for (const source of candidates) {
+        if (known.has(source.url)) continue;
+        known.add(source.url);
+        added.push(source);
+      }
+      if (sources.length + added.length > SOURCE_LIMIT) {
+        throw new Error("This backup would exceed the 500-source limit.");
+      }
+      const next = [...added, ...sources];
+      if (added.length) await storage.set({ [STORE_KEY]: next });
+      return { sources: next, added: added.length, skipped: candidates.length - added.length };
     }
     default:
       throw new Error("Unknown source action.");
   }
 }
 
-if (typeof chrome !== "undefined" && chrome.runtime?.onMessage) {
+export function createRequestQueue(storage) {
   let queue = Promise.resolve();
+  return (message) => {
+    const operation = queue.then(() => handleSourcesRequest(message, storage));
+    queue = operation.catch(() => {});
+    return operation;
+  };
+}
+
+if (typeof chrome !== "undefined" && chrome.runtime?.onMessage) {
+  const enqueue = createRequestQueue(chrome.storage.local);
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (sender.id !== chrome.runtime.id) return false;
-    const operation = queue.then(() => handleSourcesRequest(message, chrome.storage.local));
-    queue = operation.then(() => {}, () => {});
-    operation.then(
+    enqueue(message).then(
       (result) => sendResponse(result),
       (error) => sendResponse({ error: error.message }),
     );
