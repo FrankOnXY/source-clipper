@@ -19,10 +19,21 @@ export function normalizeTags(values) {
   return [...tags.values()];
 }
 
+function normalizeNote(value) {
+  if (typeof value !== "string") throw new Error("A note must be text.");
+  const note = value.replace(/\r\n?/gu, "\n").trim();
+  if (Array.from(note).length > 2000) throw new Error("Notes can be at most 2000 characters.");
+  return note;
+}
+
 export function normalizeRecord(record) {
   if (!record || typeof record !== "object" || Array.isArray(record)) {
     throw new Error("Each source must be an object.");
   }
   const source = normalizeSource(record.url, record.title);
-  return { ...source, tags: normalizeTags(record.tags ?? []) };
+  return {
+    ...source,
+    tags: normalizeTags(record.tags ?? []),
+    note: normalizeNote(record.note ?? ""),
+  };
 }
