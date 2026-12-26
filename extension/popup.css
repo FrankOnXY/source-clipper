@@ -36,3 +36,6 @@ li button { padding: 4px 7px; }
 
 .source-details { min-width: 0; flex: 1; }
 .domain { display: block; color: var(--muted); font-size: .86rem; overflow-wrap: anywhere; }
+.tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.tags span { color: var(--muted); border: 1px solid var(--border); border-radius: 8px; padding: 0 5px; font-size: .83rem; }
+.note-summary { display: block; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .88rem; margin-top: 3px; }

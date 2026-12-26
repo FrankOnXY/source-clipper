@@ -92,6 +92,22 @@ function render() {
     domain.className = "domain";
     domain.textContent = new URL(item.url).hostname;
     details.append(link, domain);
+    if (item.tags?.length) {
+      const tags = document.createElement("div");
+      tags.className = "tags";
+      for (const value of item.tags) {
+        const tag = document.createElement("span");
+        tag.textContent = value;
+        tags.append(tag);
+      }
+      details.append(tags);
+    }
+    if (item.note) {
+      const note = document.createElement("span");
+      note.className = "note-summary";
+      note.textContent = item.note;
+      details.append(note);
+    }
     row.append(details, remove, edit);
     list.append(row);
   }
