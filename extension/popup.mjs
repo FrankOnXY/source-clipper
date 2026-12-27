@@ -40,6 +40,7 @@ let editorTrigger;
 let editing;
 let current;
 let lastRemoval;
+let activeFilters;
 let sources = [];
 const selected = new Set();
 
@@ -78,7 +79,10 @@ function openEditor(item, trigger) {
 }
 
 function render() {
-  renderTags();
+  if (activeFilters !== sources) {
+    renderTags();
+    activeFilters = sources;
+  }
   resetFilters.hidden = !(filter.value || tagFilter.value || stageFilter.value);
   const available = new Set(sources.map((source) => source.url));
   for (const url of selected) if (!available.has(url)) selected.delete(url);
