@@ -1,13 +1,14 @@
 import { parseBackup } from "./backup.mjs";
+import { parseLinkList, planMerge } from "./import-list.mjs";
 import { normalizeSource, SOURCE_LIMIT } from "./sources.mjs";
 
-import { normalizeRecord } from "./records.mjs";
+import { normalizeRecord, readStoredSources } from "./records.mjs";
 
 export const STORE_KEY = "sources";
 
 export async function handleSourcesRequest(message, storage) {
   const { [STORE_KEY]: stored = [] } = await storage.get(STORE_KEY);
-  const sources = Array.isArray(stored) ? stored.map(normalizeRecord) : [];
+  const sources = readStoredSources(stored);
   switch (message?.type) {
     case "list":
       return { sources };
@@ -29,12 +30,17 @@ export async function handleSourcesRequest(message, storage) {
       if (index === -1) throw new Error("This source is no longer in the list.");
       const updated = normalizeRecord({
         ...sources[index],
-        title: message.title,
-        tags: message.tags,
-        note: message.note,
+        title: message.title ?? sources[index].title,
+        tags: message.tags ?? sources[index].tags,
+        note: message.note ?? sources[index].note,
+        stage: message.stage ?? sources[index].stage,
+        pinned: message.pinned ?? sources[index].pinned,
       });
+      const previous = sources[index];
       const next = sources.with(index, updated);
-      await storage.set({ [STORE_KEY]: next });
+      if (JSON.stringify(previous) !== JSON.stringify(updated)) {
+        await storage.set({ [STORE_KEY]: next });
+      }
       return { sources: next, updated };
     }
     case "remove": {
@@ -53,21 +59,24 @@ export async function handleSourcesRequest(message, storage) {
       await storage.set({ [STORE_KEY]: next });
       return { sources: next, restored: true };
     }
-    case "import": {
-      const candidates = parseBackup(message.text);
-      const known = new Set(sources.map((source) => source.url));
-      const added = [];
-      for (const source of candidates) {
-        if (known.has(source.url)) continue;
-        known.add(source.url);
-        added.push(source);
-      }
+    case "preview-links": {
+      const { added, skipped } = planMerge(sources, parseLinkList(message.text));
+      return { added: added.length, skipped, fits: sources.length + added.length <= SOURCE_LIMIT };
+    }
+    case "import":
+    case "import-links": {
+      const candidates = message.type === "import"
+        ? parseBackup(message.text)
+        : parseLinkList(message.text).map((source) => normalizeRecord({
+          ...source, savedAt: new Date().toISOString(),
+        }));
+      const { added, skipped } = planMerge(sources, candidates);
       if (sources.length + added.length > SOURCE_LIMIT) {
-        throw new Error("This backup would exceed the 500-source limit.");
+        throw new Error("This import would exceed the 500-source limit.");
       }
       const next = [...added, ...sources];
       if (added.length) await storage.set({ [STORE_KEY]: next });
-      return { sources: next, added: added.length, skipped: candidates.length - added.length };
+      return { sources: next, added: added.length, skipped };
     }
     default:
       throw new Error("Unknown source action.");

@@ -9,12 +9,13 @@ export function exportBackup(sources) {
 }
 
 export function parseBackup(text) {
+  if (typeof text !== "string") throw new Error("Choose a JSON text file.");
   if (new TextEncoder().encode(text).length > MAX_BACKUP_BYTES) {
     throw new Error("Backup files can be at most 16 MiB.");
   }
   let backup;
   try {
-    backup = JSON.parse(text);
+    backup = JSON.parse(text.replace(/^\uFEFF/u, ""));
   } catch {
     throw new Error("The file does not contain valid JSON.");
   }

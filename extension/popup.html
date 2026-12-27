@@ -29,8 +29,18 @@
             <option value="oldest">Oldest added</option>
             <option value="title">Title</option>
             <option value="domain">Domain</option>
+            <option value="pinned">Pinned first</option>
           </select>
         </label>
+        <label class="filter-option filter-status">Status
+          <select id="stage-filter">
+            <option value="">All statuses</option>
+            <option value="saved">Saved</option>
+            <option value="reading">Reading</option>
+            <option value="done">Done</option>
+          </select>
+        </label>
+        <button id="reset-filters" type="button" hidden>Clear filters</button>
       </div>
       <div class="export-actions" role="group" aria-label="Copy sources">
         <button id="copy-markdown" type="button">Copy Markdown</button>
@@ -50,6 +60,7 @@
       <summary>Back up or restore</summary>
       <div class="backup-actions">
         <button id="backup-download" type="button">Download JSON</button>
+        <button id="paste-links" type="button">Paste links</button>
         <button id="backup-import" type="button">Merge JSON backup</button>
         <input id="backup-file" type="file" accept="application/json,.json" hidden>
       </div>
@@ -64,6 +75,14 @@
       <h2 id="editor-title">Edit source</h2>
       <label>Title <input id="edit-title" maxlength="600" required></label>
       <label>Tags, one per line <textarea id="edit-tags" rows="2" placeholder="Research"></textarea></label>
+      <label>Reading status
+        <select id="edit-stage">
+          <option value="saved">Saved</option>
+          <option value="reading">Reading</option>
+          <option value="done">Done</option>
+        </select>
+      </label>
+      <label class="check-label"><input id="edit-pinned" type="checkbox"> Pin source</label>
       <label>Note <textarea id="edit-note" rows="4" maxlength="4000"></textarea></label>
       <p id="edit-error" role="alert"></p>
       <div class="dialog-actions">
@@ -80,12 +99,28 @@
           <option value="markdown">Markdown</option>
           <option value="urls">Plain URLs</option>
           <option value="csv">CSV</option>
+          <option value="tsv">TSV with reading status</option>
         </select>
       </label>
       <label>Export text <textarea id="export-text" readonly rows="8" spellcheck="false"></textarea></label>
       <div class="dialog-actions">
         <button id="select-export" type="button">Select text</button>
+        <button id="download-export" type="button">Download</button>
         <button type="submit">Close</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="paste-dialog" aria-labelledby="paste-title">
+    <form id="paste-form">
+      <h2 id="paste-title">Import pasted links</h2>
+      <label>One URL or Markdown citation per line
+        <textarea id="paste-text" required rows="7" spellcheck="false"></textarea>
+      </label>
+      <p id="paste-preview" role="status"></p>
+      <div class="dialog-actions">
+        <button id="cancel-paste" type="button">Cancel</button>
+        <button id="check-paste" type="submit">Check links</button>
+        <button id="import-paste" class="primary" type="button" disabled>Import links</button>
       </div>
     </form>
   </dialog>

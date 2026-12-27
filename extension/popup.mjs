@@ -1,5 +1,7 @@
 import { exportBackup, MAX_BACKUP_BYTES } from "./backup.mjs";
 import { exportSources, listTags, searchSources, sortSources } from "./search.mjs";
+import { readSort, rememberSort } from "./preferences.mjs";
+import { readStoredSources } from "./records.mjs";
 import { formatSources, normalizeSource } from "./sources.mjs";
 
 const page = document.querySelector("#page");
@@ -9,32 +11,44 @@ const undo = document.querySelector("#undo");
 const backupFile = document.querySelector("#backup-file");
 const backupImport = document.querySelector("#backup-import");
 const list = document.querySelector("#sources");
+const downloadExport = document.querySelector("#download-export");
 const selectResults = document.querySelector("#select-results");
 const clearSelection = document.querySelector("#clear-selection");
 const count = document.querySelector("#count");
 const empty = document.querySelector("#empty");
 const filter = document.querySelector("#filter");
 const sort = document.querySelector("#sort");
+const resetFilters = document.querySelector("#reset-filters");
+const stageFilter = document.querySelector("#stage-filter");
 const tagFilter = document.querySelector("#tag-filter");
 const copyMarkdown = document.querySelector("#copy-markdown");
 const previewExport = document.querySelector("#preview-export");
 const exportDialog = document.querySelector("#export-dialog");
 const previewFormat = document.querySelector("#preview-format");
 const exportText = document.querySelector("#export-text");
+const pasteDialog = document.querySelector("#paste-dialog");
+const pasteText = document.querySelector("#paste-text");
+const pastePreview = document.querySelector("#paste-preview");
+const importPaste = document.querySelector("#import-paste");
+const checkPaste = document.querySelector("#check-paste");
 const copyCsv = document.querySelector("#copy-csv");
 const copyUrls = document.querySelector("#copy-urls");
 const editor = document.querySelector("#editor");
 const editForm = document.querySelector("#edit-form");
 const editTitle = document.querySelector("#edit-title");
 const editTags = document.querySelector("#edit-tags");
+const editPinned = document.querySelector("#edit-pinned");
+const editStage = document.querySelector("#edit-stage");
 const editNote = document.querySelector("#edit-note");
 const editError = document.querySelector("#edit-error");
 const saveEdit = document.querySelector("#save-edit");
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 let editorTrigger;
+let preparedPaste;
 let editing;
 let current;
 let lastRemoval;
+let activeFilters;
 let sources = [];
 const selected = new Set();
 
@@ -45,11 +59,11 @@ async function request(message) {
 }
 
 function filtered() {
-  return sortSources(searchSources(sources, filter.value, tagFilter.value), sort.value);
+  return sortSources(searchSources(sources, filter.value, tagFilter.value, stageFilter.value), sort.value);
 }
 
-function exportItems() {
-  return exportSources(sources, filtered(), selected, sort.value);
+function exportItems(items = filtered()) {
+  return exportSources(sources, items, selected, sort.value);
 }
 
 function renderTags() {
@@ -64,6 +78,8 @@ function openEditor(item, trigger) {
   editing = item.url;
   editTitle.value = item.title;
   editTags.value = (item.tags ?? []).join("\n");
+  editPinned.checked = Boolean(item.pinned);
+  editStage.value = item.stage ?? "saved";
   editNote.value = item.note ?? "";
   editError.textContent = "";
   editor.showModal();
@@ -71,13 +87,17 @@ function openEditor(item, trigger) {
 }
 
 function render() {
-  renderTags();
+  if (activeFilters !== sources) {
+    renderTags();
+    activeFilters = sources;
+  }
+  resetFilters.hidden = !(filter.value || tagFilter.value || stageFilter.value);
   const available = new Set(sources.map((source) => source.url));
   for (const url of selected) if (!available.has(url)) selected.delete(url);
   const items = filtered();
   const previous = document.activeElement?.dataset;
   list.replaceChildren();
-  copyMarkdown.disabled = copyUrls.disabled = copyCsv.disabled = previewExport.disabled = exportItems().length === 0;
+  copyMarkdown.disabled = copyUrls.disabled = copyCsv.disabled = previewExport.disabled = exportItems(items).length === 0;
   count.textContent = items.length === sources.length
     ? sources.length + (sources.length === 1 ? " source" : " sources")
     : items.length + " of " + sources.length + " sources";
@@ -145,6 +165,13 @@ function render() {
       domain.append(" · ", captured);
     }
     details.append(link, domain);
+    if (item.pinned || item.stage) {
+      const workflow = document.createElement("span");
+      workflow.className = "source-workflow";
+      const stage = item.stage === "done" ? "Done" : "Reading";
+      workflow.textContent = [item.pinned && "Pinned", item.stage && stage].filter(Boolean).join(" · ");
+      details.append(workflow);
+    }
     if (item.tags?.length) {
       const tags = document.createElement("div");
       tags.className = "tags";
@@ -171,8 +198,19 @@ function render() {
   }
 }
 
+function downloadText(text, type, filename) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const download = document.createElement("a");
+  download.href = url;
+  download.download = filename;
+  download.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
+
 function renderExportPreview() {
-  exportText.value = formatSources(exportItems(), previewFormat.value);
+  const items = exportItems();
+  exportText.value = items.length ? formatSources(items, previewFormat.value) : "";
+  downloadExport.disabled = !items.length;
 }
 
 function selectExportText() {
@@ -213,6 +251,8 @@ editForm.addEventListener("submit", async (event) => {
       title: editTitle.value,
       tags: editTags.value.split("\n"),
       note: editNote.value,
+      stage: editStage.value,
+      pinned: editPinned.checked,
     });
     sources = result.sources;
     editor.close();
@@ -257,13 +297,8 @@ document.querySelector("#backup-download").addEventListener("click", async (even
   const button = event.currentTarget;
   try {
     const { sources: currentSources } = await request({ type: "list" });
-    const blob = new Blob([exportBackup(currentSources)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const download = document.createElement("a");
-    download.href = url;
-    download.download = "source-clipper-" + new Date().toISOString().slice(0, 10) + ".json";
-    download.click();
-    setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    const name = "source-clipper-" + new Date().toISOString().slice(0, 10) + ".json";
+    downloadText(exportBackup(currentSources), "application/json", name);
     status.textContent = "Backup prepared for " + currentSources.length + " sources.";
   } catch (error) {
     status.textContent = error.message;
@@ -291,27 +326,114 @@ backupFile.addEventListener("change", async () => {
   }
 });
 
+document.querySelector("#paste-links").addEventListener("click", () => {
+  pasteText.value = "";
+  preparedPaste = undefined;
+  importPaste.disabled = true;
+  pastePreview.textContent = "";
+  pasteDialog.showModal();
+  pasteText.focus();
+});
+document.querySelector("#cancel-paste").addEventListener("click", () => pasteDialog.close());
+document.querySelector("#paste-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  checkPaste.disabled = true;
+  importPaste.disabled = true;
+  preparedPaste = undefined;
+  const checked = pasteText.value;
+  try {
+    const result = await request({ type: "preview-links", text: checked });
+    if (pasteText.value !== checked) return;
+    if (result.fits && result.added) {
+      preparedPaste = checked;
+      importPaste.disabled = false;
+    }
+    pastePreview.textContent = result.fits
+      ? result.added + " new · " + result.skipped + " duplicates."
+      : "This import would exceed the 500-source limit.";
+  } catch (error) {
+    pastePreview.textContent = error.message;
+  } finally {
+    checkPaste.disabled = false;
+  }
+});
+
+pasteText.addEventListener("input", () => {
+  preparedPaste = undefined;
+  importPaste.disabled = true;
+  pastePreview.textContent = "";
+});
+importPaste.addEventListener("click", async () => {
+  if (!preparedPaste || preparedPaste !== pasteText.value) return;
+  importPaste.disabled = true;
+  try {
+    const result = await request({ type: "import-links", text: preparedPaste });
+    sources = result.sources;
+    render();
+    pasteDialog.close();
+    status.textContent = "Imported " + result.added + " · skipped " + result.skipped + " duplicates.";
+  } catch (error) {
+    pastePreview.textContent = error.message;
+  }
+});
+
 document.addEventListener("keydown", (event) => {
   if (event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey &&
-      !editor.open && !exportDialog.open && !event.target.closest("input, textarea, select")) {
+      !editor.open && !exportDialog.open && !pasteDialog.open && !event.target.closest("input, textarea, select")) {
     event.preventDefault();
     filter.focus();
   }
 });
 
+resetFilters.addEventListener("click", () => {
+  filter.value = tagFilter.value = stageFilter.value = "";
+  render();
+  filter.focus();
+});
+
+filter.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && filter.value) {
+    event.preventDefault();
+    event.stopPropagation();
+    filter.value = "";
+    render();
+  }
+});
+
 filter.addEventListener("input", render);
 tagFilter.addEventListener("change", render);
-sort.addEventListener("change", render);
+stageFilter.addEventListener("change", render);
+sort.addEventListener("change", async () => {
+  render();
+  try {
+    await rememberSort(chrome.storage.local, sort.value);
+  } catch (error) {
+    status.textContent = error.message;
+  }
+});
 copyMarkdown.addEventListener("click", () => copy("markdown"));
 copyUrls.addEventListener("click", () => copy("urls"));
 copyCsv.addEventListener("click", () => copy("csv"));
 previewExport.addEventListener("click", () => openExportPreview());
 previewFormat.addEventListener("change", renderExportPreview);
 document.querySelector("#select-export").addEventListener("click", selectExportText);
+downloadExport.addEventListener("click", () => {
+  const formats = {
+    markdown: ["text/markdown", "md"], urls: ["text/plain", "txt"],
+    csv: ["text/csv", "csv"], tsv: ["text/tab-separated-values", "tsv"],
+  };
+  const [type, extension] = formats[previewFormat.value];
+  downloadText(exportText.value, type + ";charset=utf-8", "source-clipper." + extension);
+});
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes.sources) {
-    sources = changes.sources.newValue ?? [];
-    render();
+    try {
+      sources = readStoredSources(changes.sources.newValue ?? []);
+      render();
+      if (exportDialog.open) renderExportPreview();
+    } catch (error) {
+      status.textContent = error.message;
+    }
   }
 });
 
@@ -325,7 +447,11 @@ try {
 }
 
 try {
-  sources = (await request({ type: "list" })).sources;
+  const [{ sources: initial }, order] = await Promise.all([
+    request({ type: "list" }), readSort(chrome.storage.local).catch(() => "newest"),
+  ]);
+  sources = initial;
+  sort.value = order;
 } catch (error) {
   status.textContent = error.message;
 }

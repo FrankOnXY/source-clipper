@@ -1,5 +1,7 @@
 import { normalizeSource } from "./sources.mjs";
 
+export const SOURCE_STAGES = Object.freeze(["saved", "reading", "done"]);
+
 const tagLimit = 12;
 const tagLength = 32;
 
@@ -36,6 +38,8 @@ export function normalizeRecord(record) {
     tags: normalizeTags(record.tags ?? []),
     note: normalizeNote(record.note ?? ""),
     savedAt: normalizeDate(record.savedAt),
+    ...readingStage(record.stage),
+    ...pinnedFlag(record.pinned),
   };
 }
 
@@ -49,4 +53,23 @@ function normalizeDate(value) {
     throw new Error("Invalid saved date.");
   }
   return value;
+}
+
+
+export function readStoredSources(value) {
+  if (!Array.isArray(value)) throw new Error("The saved collection could not be read.");
+  return value.map(normalizeRecord);
+}
+
+
+function readingStage(value) {
+  if (value == null || value === "saved") return {};
+  if (!SOURCE_STAGES.includes(value)) throw new Error("Invalid source reading status.");
+  return { stage: value };
+}
+
+function pinnedFlag(value) {
+  if (value == null || value === false) return {};
+  if (value !== true) throw new Error("Pinned must be a boolean.");
+  return { pinned: true };
 }

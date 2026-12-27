@@ -2,10 +2,11 @@ function fold(value) {
   return value.normalize("NFC").toLowerCase();
 }
 
-export function searchSources(sources, query, tag = "") {
+export function searchSources(sources, query, tag = "", stage = "") {
   const words = fold(query.trim()).split(/\s+/u).filter(Boolean);
   const tagKey = fold(tag);
   return sources.filter((source) => {
+    if (stage && (source.stage ?? "saved") !== stage) return false;
     const tags = source.tags ?? [];
     if (tagKey && !tags.some((tag) => fold(tag) === tagKey)) return false;
     const text = fold([source.title, source.url, source.note ?? "", ...tags].join(" "));
@@ -25,6 +26,9 @@ export function listTags(sources) {
 }
 
 export function sortSources(sources, order) {
+  if (order === "pinned") {
+    return [...sources].sort((left, right) => Number(Boolean(right.pinned)) - Number(Boolean(left.pinned)));
+  }
   if (order === "oldest") return [...sources].reverse();
   if (order === "title") return [...sources].sort((left, right) => left.title.localeCompare(right.title));
   if (order === "domain") {

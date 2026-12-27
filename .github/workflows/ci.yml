@@ -10,6 +10,19 @@ permissions:
   contents: read
 
 jobs:
+  minimum-node:
+    name: Node 22 module tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+      - run: npm test
+
   build:
     name: Test and package the Chrome extension
     runs-on: ubuntu-latest
@@ -54,7 +67,7 @@ jobs:
   release:
     name: Publish GitHub release
     if: github.ref_type == 'tag'
-    needs: build
+    needs: [build, minimum-node]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
