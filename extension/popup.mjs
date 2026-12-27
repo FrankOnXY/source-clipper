@@ -16,6 +16,7 @@ const count = document.querySelector("#count");
 const empty = document.querySelector("#empty");
 const filter = document.querySelector("#filter");
 const sort = document.querySelector("#sort");
+const stageFilter = document.querySelector("#stage-filter");
 const tagFilter = document.querySelector("#tag-filter");
 const copyMarkdown = document.querySelector("#copy-markdown");
 const previewExport = document.querySelector("#preview-export");
@@ -48,7 +49,7 @@ async function request(message) {
 }
 
 function filtered() {
-  return sortSources(searchSources(sources, filter.value, tagFilter.value), sort.value);
+  return sortSources(searchSources(sources, filter.value, tagFilter.value, stageFilter.value), sort.value);
 }
 
 function exportItems() {
@@ -308,6 +309,7 @@ document.addEventListener("keydown", (event) => {
 
 filter.addEventListener("input", render);
 tagFilter.addEventListener("change", render);
+stageFilter.addEventListener("change", render);
 sort.addEventListener("change", render);
 copyMarkdown.addEventListener("click", () => copy("markdown"));
 copyUrls.addEventListener("click", () => copy("urls"));
