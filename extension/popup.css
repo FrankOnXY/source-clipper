@@ -67,3 +67,6 @@ dialog .check-label { display: flex; align-items: center; gap: 6px; }
 dialog .check-label input { width: auto; }
 
 .source-workflow { display: block; color: var(--accent); font-size: .85rem; }
+
+.actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.actions input[type="search"] { grid-column: 1 / -1; }

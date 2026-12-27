@@ -16,6 +16,7 @@ const count = document.querySelector("#count");
 const empty = document.querySelector("#empty");
 const filter = document.querySelector("#filter");
 const sort = document.querySelector("#sort");
+const resetFilters = document.querySelector("#reset-filters");
 const stageFilter = document.querySelector("#stage-filter");
 const tagFilter = document.querySelector("#tag-filter");
 const copyMarkdown = document.querySelector("#copy-markdown");
@@ -78,6 +79,7 @@ function openEditor(item, trigger) {
 
 function render() {
   renderTags();
+  resetFilters.hidden = !(filter.value || tagFilter.value || stageFilter.value);
   const available = new Set(sources.map((source) => source.url));
   for (const url of selected) if (!available.has(url)) selected.delete(url);
   const items = filtered();
@@ -312,6 +314,12 @@ document.addEventListener("keydown", (event) => {
     event.preventDefault();
     filter.focus();
   }
+});
+
+resetFilters.addEventListener("click", () => {
+  filter.value = tagFilter.value = stageFilter.value = "";
+  render();
+  filter.focus();
 });
 
 filter.addEventListener("input", render);

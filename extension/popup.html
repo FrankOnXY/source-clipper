@@ -32,7 +32,7 @@
             <option value="pinned">Pinned first</option>
           </select>
         </label>
-        <label class="filter-option">Status
+        <label class="filter-option filter-status">Status
           <select id="stage-filter">
             <option value="">All statuses</option>
             <option value="saved">Saved</option>
@@ -40,6 +40,7 @@
             <option value="done">Done</option>
           </select>
         </label>
+        <button id="reset-filters" type="button" hidden>Clear filters</button>
       </div>
       <div class="export-actions" role="group" aria-label="Copy sources">
         <button id="copy-markdown" type="button">Copy Markdown</button>
