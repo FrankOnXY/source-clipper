@@ -62,3 +62,6 @@ dialog textarea { resize: vertical; }
 #export-text { font: 12px/1.4 ui-monospace, monospace; }
 #edit-error { color: light-dark(#9d251e, #ff9a92); margin: 0 0 8px; }
 #edit-error:empty { display: none; }
+
+dialog .check-label { display: flex; align-items: center; gap: 6px; }
+dialog .check-label input { width: auto; }

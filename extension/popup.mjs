@@ -28,6 +28,7 @@ const editor = document.querySelector("#editor");
 const editForm = document.querySelector("#edit-form");
 const editTitle = document.querySelector("#edit-title");
 const editTags = document.querySelector("#edit-tags");
+const editPinned = document.querySelector("#edit-pinned");
 const editStage = document.querySelector("#edit-stage");
 const editNote = document.querySelector("#edit-note");
 const editError = document.querySelector("#edit-error");
@@ -66,6 +67,7 @@ function openEditor(item, trigger) {
   editing = item.url;
   editTitle.value = item.title;
   editTags.value = (item.tags ?? []).join("\n");
+  editPinned.checked = Boolean(item.pinned);
   editStage.value = item.stage ?? "saved";
   editNote.value = item.note ?? "";
   editError.textContent = "";
@@ -217,6 +219,7 @@ editForm.addEventListener("submit", async (event) => {
       tags: editTags.value.split("\n"),
       note: editNote.value,
       stage: editStage.value,
+      pinned: editPinned.checked,
     });
     sources = result.sources;
     editor.close();
