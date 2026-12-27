@@ -15,3 +15,10 @@ test("reads a UTF-8 backup containing a BOM and preserves workflow fields", () =
   assert.deepEqual(parseBackup("\uFEFF" + exportBackup([source])), [source]);
   assert.throws(() => parseBackup({}), /JSON text/u);
 });
+
+test("searches existing and tagged entries by reading status", () => {
+  const finished = normalizeRecord({ url: "https://example.org/report", title: "Report", stage: "done", tags: ["Field"] });
+  assert.deepEqual(searchSources([saved, finished], "", "", "saved"), [saved]);
+  assert.deepEqual(searchSources([saved, finished], "report", "field", "done"), [finished]);
+  assert.deepEqual(searchSources([saved, finished], "report", "field", "reading"), []);
+});
