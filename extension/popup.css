@@ -70,3 +70,8 @@ dialog .check-label input { width: auto; }
 
 .actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .actions input[type="search"] { grid-column: 1 / -1; }
+
+#bulk-tag-label[hidden] { display: none; }
+#bulk-count { color: var(--muted); margin: 0 0 8px; }
+#bulk-error { color: light-dark(#9d251e, #ff9a92); margin: 0 0 8px; }
+#bulk-error:empty { display: none; }

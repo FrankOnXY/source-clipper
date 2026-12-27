@@ -23,6 +23,8 @@ Source Clipper 是一款用于资料研究和写作的 Chrome 扩展。保存网
 4. 用 **Copy Markdown**、**Copy URLs** 或 **Copy CSV** 导出。有勾选时导出所选来源，包括当前被筛选隐藏的来源。没有勾选时导出当前结果。**Preview** 可检查文本、下载文件或手动复制。TSV 包含阅读状态与置顶列。
 5. **Remove** 删除一条来源。当前弹窗关闭前，可用 **Undo removal** 撤销最后一次删除。
 
+点 **Edit selected** 可批量修改阅读状态、置顶或取消置顶，也可为选中的来源加标签。弹窗会显示本批数量，其中可能包含被当前筛选隐藏的已选来源。
+
 ## 粘贴来源
 
 在 **Back up or restore** 中打开 **Paste links**。将纯链接或本扩展生成的 Markdown 引用按一行一条粘贴进去，点击 **Check links** 核对新增和重复数，再点击 **Import links** 写入。

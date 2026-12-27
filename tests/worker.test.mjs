@@ -72,3 +72,37 @@ test("over-capacity import fails before making any writes", async () => {
   await assert.rejects(enqueue({ type: "import", text }), /500-source limit/u);
   assert.equal(writes(), 0);
 });
+
+test("bulk edit preserves unrelated records and reports changed, unchanged and missing sources", async () => {
+  const sources = [
+    { url: "https://example.org/one", title: "One", tags: ["Existing"], stage: "done" },
+    { url: "https://example.org/two", title: "Two", note: "Keep my note" },
+    { url: "https://example.org/three", title: "Three", pinned: true },
+  ];
+  const { enqueue, writes } = storage(sources);
+  const result = await enqueue({
+    type: "bulk-edit",
+    urls: [sources[0].url, sources[1].url, sources[1].url, "https://example.org/missing"],
+    edit: { kind: "stage", value: "done" },
+  });
+  assert.deepEqual([result.changed, result.unchanged, result.missing], [1, 1, 1]);
+  assert.equal(result.sources[1].note, "Keep my note");
+  assert.equal(result.sources[2].stage, undefined);
+  assert.equal(result.sources[2].pinned, true);
+  assert.equal(writes(), 1);
+});
+
+test("bulk tag validation leaves all selected sources intact if one is full", async () => {
+  const sources = [
+    { url: "https://example.org/free", title: "Free" },
+    { url: "https://example.org/full", title: "Full", tags: Array.from({ length: 12 }, (_, n) => "Tag " + n) },
+  ];
+  const { enqueue, writes } = storage(sources);
+  await assert.rejects(enqueue({
+    type: "bulk-edit", urls: sources.map((source) => source.url), edit: { kind: "tag", value: "New" },
+  }), /at most 12/u);
+  assert.equal(writes(), 0);
+  const result = await enqueue({ type: "list" });
+  assert.deepEqual(result.sources[0].tags, []);
+  assert.equal(result.sources[1].tags.length, 12);
+});

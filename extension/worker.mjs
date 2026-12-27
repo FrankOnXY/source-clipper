@@ -1,4 +1,5 @@
 import { parseBackup } from "./backup.mjs";
+import { editSelection } from "./bulk.mjs";
 import { parseLinkList, planMerge } from "./import-list.mjs";
 import { normalizeSource, SOURCE_LIMIT } from "./sources.mjs";
 
@@ -42,6 +43,11 @@ export async function handleSourcesRequest(message, storage) {
         await storage.set({ [STORE_KEY]: next });
       }
       return { sources: next, updated };
+    }
+    case "bulk-edit": {
+      const result = editSelection(sources, message.urls, message.edit);
+      if (result.changed) await storage.set({ [STORE_KEY]: result.sources });
+      return result;
     }
     case "remove": {
       const index = sources.findIndex((source) => source.url === message.url);
