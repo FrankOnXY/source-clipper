@@ -1,5 +1,5 @@
 import { parseBackup } from "./backup.mjs";
-import { planMerge } from "./import-list.mjs";
+import { parseLinkList, planMerge } from "./import-list.mjs";
 import { normalizeSource, SOURCE_LIMIT } from "./sources.mjs";
 
 import { normalizeRecord, readStoredSources } from "./records.mjs";
@@ -58,6 +58,10 @@ export async function handleSourcesRequest(message, storage) {
       const next = sources.toSpliced(index, 0, restored);
       await storage.set({ [STORE_KEY]: next });
       return { sources: next, restored: true };
+    }
+    case "preview-links": {
+      const { added, skipped } = planMerge(sources, parseLinkList(message.text));
+      return { added: added.length, skipped, fits: sources.length + added.length <= SOURCE_LIMIT };
     }
     case "import": {
       const candidates = parseBackup(message.text);
