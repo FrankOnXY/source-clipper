@@ -196,6 +196,15 @@ function render() {
   }
 }
 
+function downloadText(text, type, filename) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const download = document.createElement("a");
+  download.href = url;
+  download.download = filename;
+  download.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
+
 function renderExportPreview() {
   exportText.value = formatSources(exportItems(), previewFormat.value);
 }
@@ -284,13 +293,8 @@ document.querySelector("#backup-download").addEventListener("click", async (even
   const button = event.currentTarget;
   try {
     const { sources: currentSources } = await request({ type: "list" });
-    const blob = new Blob([exportBackup(currentSources)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const download = document.createElement("a");
-    download.href = url;
-    download.download = "source-clipper-" + new Date().toISOString().slice(0, 10) + ".json";
-    download.click();
-    setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    const name = "source-clipper-" + new Date().toISOString().slice(0, 10) + ".json";
+    downloadText(exportBackup(currentSources), "application/json", name);
     status.textContent = "Backup prepared for " + currentSources.length + " sources.";
   } catch (error) {
     status.textContent = error.message;
