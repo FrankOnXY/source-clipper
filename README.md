@@ -32,6 +32,8 @@ For a source checkout, select `extension/` in step 3. To update an unpacked inst
 4. Choose **Copy Markdown**, **Copy URLs**, or **Copy CSV**. With a selection, the extension exports the selected sources, including any currently hidden by filters. With no selection, it exports the displayed results. Use **Preview** to inspect the text or download a file. TSV includes the reading status and pinned columns.
 5. **Remove** deletes a source. **Undo removal** can recover the latest removal while the popup remains open.
 
+Use **Edit selected** to change reading status, pin or unpin entries, or add a tag. The dialog shows the selection size. A selection can include sources hidden by the current filters.
+
 ## Import a reading list
 
 Open **Back up or restore → Paste links**. Paste plain URLs or Source Clipper Markdown
