@@ -27,6 +27,7 @@ const exportText = document.querySelector("#export-text");
 const pasteDialog = document.querySelector("#paste-dialog");
 const pasteText = document.querySelector("#paste-text");
 const pastePreview = document.querySelector("#paste-preview");
+const importPaste = document.querySelector("#import-paste");
 const checkPaste = document.querySelector("#check-paste");
 const copyCsv = document.querySelector("#copy-csv");
 const copyUrls = document.querySelector("#copy-urls");
@@ -41,6 +42,7 @@ const editError = document.querySelector("#edit-error");
 const saveEdit = document.querySelector("#save-edit");
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 let editorTrigger;
+let preparedPaste;
 let editing;
 let current;
 let lastRemoval;
@@ -318,6 +320,8 @@ backupFile.addEventListener("change", async () => {
 
 document.querySelector("#paste-links").addEventListener("click", () => {
   pasteText.value = "";
+  preparedPaste = undefined;
+  importPaste.disabled = true;
   pastePreview.textContent = "";
   pasteDialog.showModal();
   pasteText.focus();
@@ -326,8 +330,16 @@ document.querySelector("#cancel-paste").addEventListener("click", () => pasteDia
 document.querySelector("#paste-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   checkPaste.disabled = true;
+  importPaste.disabled = true;
+  preparedPaste = undefined;
+  const checked = pasteText.value;
   try {
-    const result = await request({ type: "preview-links", text: pasteText.value });
+    const result = await request({ type: "preview-links", text: checked });
+    if (pasteText.value !== checked) return;
+    if (result.fits && result.added) {
+      preparedPaste = checked;
+      importPaste.disabled = false;
+    }
     pastePreview.textContent = result.fits
       ? result.added + " new · " + result.skipped + " duplicates."
       : "This import would exceed the 500-source limit.";
@@ -335,6 +347,25 @@ document.querySelector("#paste-form").addEventListener("submit", async (event) =
     pastePreview.textContent = error.message;
   } finally {
     checkPaste.disabled = false;
+  }
+});
+
+pasteText.addEventListener("input", () => {
+  preparedPaste = undefined;
+  importPaste.disabled = true;
+  pastePreview.textContent = "";
+});
+importPaste.addEventListener("click", async () => {
+  if (!preparedPaste || preparedPaste !== pasteText.value) return;
+  importPaste.disabled = true;
+  try {
+    const result = await request({ type: "import-links", text: preparedPaste });
+    sources = result.sources;
+    render();
+    pasteDialog.close();
+    status.textContent = "Imported " + result.added + " · skipped " + result.skipped + " duplicates.";
+  } catch (error) {
+    pastePreview.textContent = error.message;
   }
 });
 
