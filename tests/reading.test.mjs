@@ -71,3 +71,10 @@ test("a preview performs no writes and a partial edit retains all untouched fiel
   assert.equal(writes, 1);
   assert.deepEqual(state.sources, [{ ...entry, stage: "reading" }]);
 });
+
+test("TSV flattens row breaks and includes the research workflow columns", () => {
+  const source = { ...saved, title: "=formula", note: "line 1\tline 2\nline 3", stage: "done", pinned: true };
+  const [header, row] = formatSources([source], "tsv").split("\n");
+  assert.deepEqual(header.split("\t").slice(-2), ["Stage", "Pinned"]);
+  assert.deepEqual(row.split("\t"), ["'=formula", url, "", "line 1 line 2 line 3", "", "done", "yes"]);
+});
