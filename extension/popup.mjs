@@ -54,8 +54,8 @@ function filtered() {
   return sortSources(searchSources(sources, filter.value, tagFilter.value, stageFilter.value), sort.value);
 }
 
-function exportItems() {
-  return exportSources(sources, filtered(), selected, sort.value);
+function exportItems(items = filtered()) {
+  return exportSources(sources, items, selected, sort.value);
 }
 
 function renderTags() {
@@ -89,7 +89,7 @@ function render() {
   const items = filtered();
   const previous = document.activeElement?.dataset;
   list.replaceChildren();
-  copyMarkdown.disabled = copyUrls.disabled = copyCsv.disabled = previewExport.disabled = exportItems().length === 0;
+  copyMarkdown.disabled = copyUrls.disabled = copyCsv.disabled = previewExport.disabled = exportItems(items).length === 0;
   count.textContent = items.length === sources.length
     ? sources.length + (sources.length === 1 ? " source" : " sources")
     : items.length + " of " + sources.length + " sources";
