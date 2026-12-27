@@ -83,8 +83,9 @@ try {
   await popup.select("#bulk-change", "tag");
   await popup.type("#bulk-tag", "Batch review");
   await popup.click("#bulk-apply");
-  await popup.waitForFunction(() => document.querySelector("#sources .tags").textContent.includes("Batch review"));
-  assert.match(await popup.$eval("#status", (node) => node.textContent), /Updated 1/u);
+  await popup.waitForFunction(() =>
+    document.querySelector("#sources .tags")?.textContent.includes("Batch review") &&
+    document.querySelector("#status").textContent.includes("Updated 1"));
 
   await popup.click("#preview-export");
   await popup.select("#preview-format", "csv");
@@ -179,7 +180,7 @@ try {
     await popup.screenshot({ path: process.env.CLIPPER_SCREENSHOT });
   }
   console.log("Chrome " + await browser.version());
-  console.log("Toolbar capture, deduplication, search, editing, tag filter, selection, CSV preview, clipboard, undo, JSON merge, backup download, and pasted citations passed.");
+  console.log("Toolbar capture, deduplication, search, editing, tag filter, selection, bulk tag editing, CSV preview, clipboard, undo, JSON merge, backup download, and pasted citations passed.");
 } finally {
   await browser?.close();
   await new Promise((resolve) => server.close(resolve));
