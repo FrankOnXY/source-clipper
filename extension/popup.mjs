@@ -406,6 +406,14 @@ copyCsv.addEventListener("click", () => copy("csv"));
 previewExport.addEventListener("click", () => openExportPreview());
 previewFormat.addEventListener("change", renderExportPreview);
 document.querySelector("#select-export").addEventListener("click", selectExportText);
+document.querySelector("#download-export").addEventListener("click", () => {
+  const formats = {
+    markdown: ["text/markdown", "md"], urls: ["text/plain", "txt"],
+    csv: ["text/csv", "csv"], tsv: ["text/tab-separated-values", "tsv"],
+  };
+  const [type, extension] = formats[previewFormat.value];
+  downloadText(exportText.value, type + ";charset=utf-8", "source-clipper." + extension);
+});
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes.sources) {
     try {
