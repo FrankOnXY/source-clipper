@@ -322,6 +322,15 @@ resetFilters.addEventListener("click", () => {
   filter.focus();
 });
 
+filter.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && filter.value) {
+    event.preventDefault();
+    event.stopPropagation();
+    filter.value = "";
+    render();
+  }
+});
+
 filter.addEventListener("input", render);
 tagFilter.addEventListener("change", render);
 stageFilter.addEventListener("change", render);
