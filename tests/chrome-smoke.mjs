@@ -125,6 +125,16 @@ try {
   assert.equal(restored[0].note, "Imported note");
   await popup.click('[data-action="remove"]');
   await popup.waitForFunction(() => document.querySelectorAll("#sources li").length === 0);
+  await popup.click("#paste-links");
+  await popup.waitForSelector("#paste-dialog[open]");
+  await popup.type("#paste-text", "- [Pasted source](<" + address + ">)");
+  await popup.click("#check-paste");
+  await popup.waitForFunction(() => !document.querySelector("#import-paste").disabled);
+  assert.equal((await popup.$$("#sources li")).length, 0);
+  await popup.click("#import-paste");
+  await popup.waitForFunction(() => document.querySelector("#sources a")?.textContent === "Pasted source");
+  await popup.click('[data-action="remove"]');
+  await popup.waitForFunction(() => document.querySelectorAll("#sources li").length === 0);
   await popup.click(".backup-menu summary");
   if (process.env.CLIPPER_SCREENSHOT) {
     await popup.evaluate(async () => {
@@ -157,7 +167,7 @@ try {
     await popup.screenshot({ path: process.env.CLIPPER_SCREENSHOT });
   }
   console.log("Chrome " + await browser.version());
-  console.log("Toolbar capture, deduplication, search, editing, tag filter, selection, CSV preview, clipboard, undo, JSON merge, and backup download passed.");
+  console.log("Toolbar capture, deduplication, search, editing, tag filter, selection, CSV preview, clipboard, undo, JSON merge, backup download, and pasted citations passed.");
 } finally {
   await browser?.close();
   await new Promise((resolve) => server.close(resolve));
