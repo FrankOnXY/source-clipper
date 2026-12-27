@@ -10,6 +10,7 @@ const undo = document.querySelector("#undo");
 const backupFile = document.querySelector("#backup-file");
 const backupImport = document.querySelector("#backup-import");
 const list = document.querySelector("#sources");
+const downloadExport = document.querySelector("#download-export");
 const selectResults = document.querySelector("#select-results");
 const clearSelection = document.querySelector("#clear-selection");
 const count = document.querySelector("#count");
@@ -206,7 +207,9 @@ function downloadText(text, type, filename) {
 }
 
 function renderExportPreview() {
-  exportText.value = formatSources(exportItems(), previewFormat.value);
+  const items = exportItems();
+  exportText.value = items.length ? formatSources(items, previewFormat.value) : "";
+  downloadExport.disabled = !items.length;
 }
 
 function selectExportText() {
@@ -406,7 +409,7 @@ copyCsv.addEventListener("click", () => copy("csv"));
 previewExport.addEventListener("click", () => openExportPreview());
 previewFormat.addEventListener("change", renderExportPreview);
 document.querySelector("#select-export").addEventListener("click", selectExportText);
-document.querySelector("#download-export").addEventListener("click", () => {
+downloadExport.addEventListener("click", () => {
   const formats = {
     markdown: ["text/markdown", "md"], urls: ["text/plain", "txt"],
     csv: ["text/csv", "csv"], tsv: ["text/tab-separated-values", "tsv"],
@@ -419,6 +422,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
     try {
       sources = readStoredSources(changes.sources.newValue ?? []);
       render();
+      if (exportDialog.open) renderExportPreview();
     } catch (error) {
       status.textContent = error.message;
     }
