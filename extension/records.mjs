@@ -50,3 +50,9 @@ function normalizeDate(value) {
   }
   return value;
 }
+
+
+export function readStoredSources(value) {
+  if (!Array.isArray(value)) throw new Error("The saved collection could not be read.");
+  return value.map(normalizeRecord);
+}
