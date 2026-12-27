@@ -1,5 +1,6 @@
 import { exportBackup, MAX_BACKUP_BYTES } from "./backup.mjs";
 import { exportSources, listTags, searchSources, sortSources } from "./search.mjs";
+import { readStoredSources } from "./records.mjs";
 import { formatSources, normalizeSource } from "./sources.mjs";
 
 const page = document.querySelector("#page");
@@ -310,8 +311,12 @@ previewFormat.addEventListener("change", renderExportPreview);
 document.querySelector("#select-export").addEventListener("click", selectExportText);
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes.sources) {
-    sources = changes.sources.newValue ?? [];
-    render();
+    try {
+      sources = readStoredSources(changes.sources.newValue ?? []);
+      render();
+    } catch (error) {
+      status.textContent = error.message;
+    }
   }
 });
 
