@@ -26,6 +26,9 @@ export function listTags(sources) {
 }
 
 export function sortSources(sources, order) {
+  if (order === "pinned") {
+    return [...sources].sort((left, right) => Number(Boolean(right.pinned)) - Number(Boolean(left.pinned)));
+  }
   if (order === "oldest") return [...sources].reverse();
   if (order === "title") return [...sources].sort((left, right) => left.title.localeCompare(right.title));
   if (order === "domain") {
