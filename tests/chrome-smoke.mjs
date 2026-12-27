@@ -65,10 +65,16 @@ try {
   await popup.$eval("#edit-title", (input) => { input.value = "Edited research source"; });
   await popup.type("#edit-tags", "Background, context");
   await popup.type("#edit-note", "Follow up on methodology.");
+  await popup.select("#edit-stage", "reading");
+  await popup.click("#edit-pinned");
   await popup.click("#save-edit");
   await popup.waitForFunction(() => document.querySelector("#sources a")?.textContent === "Edited research source");
   assert.equal(await popup.$eval("#sources .tags", (node) => node.textContent), "Background, context");
   assert.match(await popup.$eval("#sources .note-summary", (node) => node.textContent), /methodology/u);
+  assert.match(await popup.$eval("#sources .source-workflow", (node) => node.textContent), /Pinned · Reading/u);
+  await popup.select("#stage-filter", "done");
+  assert.equal((await popup.$$("#sources li")).length, 0);
+  await popup.select("#stage-filter", "reading");
   await popup.select("#tag-filter", "background, context");
   await popup.click("#select-results");
   assert.match(await popup.$eval("#count", (node) => node.textContent), /1 selected/u);
@@ -79,7 +85,8 @@ try {
   assert.ok(await popup.$eval("#export-text", (node) => node.selectionEnd > 0));
   await popup.click('#export-dialog button[type="submit"]');
   await popup.click("#clear-selection");
-  await popup.select("#tag-filter", "");
+  await popup.click("#reset-filters");
+  assert.equal(await popup.$eval("#stage-filter", (node) => node.value), "");
   await popup.click('[data-action="remove"]');
   await popup.waitForFunction(() => document.querySelectorAll("#sources li").length === 0);
   await popup.click("#undo");
