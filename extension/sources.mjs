@@ -39,6 +39,12 @@ export function normalizeSource(rawUrl, rawTitle, maxLength = MAX_URL_LENGTH) {
 }
 
 export function formatSources(sources, format) {
+  if (format === "tsv") {
+    return [["Title", "URL", "Tags", "Note", "Saved at", "Stage", "Pinned"], ...sources.map((source) => [
+      source.title, source.url, (source.tags ?? []).join("; "), source.note ?? "", source.savedAt ?? "",
+      source.stage ?? "saved", source.pinned ? "yes" : "",
+    ])].map((row) => row.map((value) => spreadsheetLiteral(value.replace(/[\t\r\n]+/gu, " "))).join("\t")).join("\n");
+  }
   if (format === "urls") return sources.map((source) => source.url).join("\n");
   if (format === "csv") {
     const rows = sources.map((source) => [
@@ -54,7 +60,10 @@ export function formatSources(sources, format) {
   }).join("\n");
 }
 
+function spreadsheetLiteral(value) {
+  return /^[\s\u0000-\u001f]*[=+@-]/u.test(value) ? "'" + value : value;
+}
+
 function csvCell(value) {
-  const literal = /^[\s\u0000-\u001f]*[=+@-]/u.test(value) ? "'" + value : value;
-  return '"' + literal.replaceAll('"', '""') + '"';
+  return '"' + spreadsheetLiteral(value).replaceAll('"', '""') + '"';
 }
