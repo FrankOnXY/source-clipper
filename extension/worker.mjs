@@ -63,11 +63,16 @@ export async function handleSourcesRequest(message, storage) {
       const { added, skipped } = planMerge(sources, parseLinkList(message.text));
       return { added: added.length, skipped, fits: sources.length + added.length <= SOURCE_LIMIT };
     }
-    case "import": {
-      const candidates = parseBackup(message.text);
+    case "import":
+    case "import-links": {
+      const candidates = message.type === "import"
+        ? parseBackup(message.text)
+        : parseLinkList(message.text).map((source) => normalizeRecord({
+          ...source, savedAt: new Date().toISOString(),
+        }));
       const { added, skipped } = planMerge(sources, candidates);
       if (sources.length + added.length > SOURCE_LIMIT) {
-        throw new Error("This backup would exceed the 500-source limit.");
+        throw new Error("This import would exceed the 500-source limit.");
       }
       const next = [...added, ...sources];
       if (added.length) await storage.set({ [STORE_KEY]: next });
