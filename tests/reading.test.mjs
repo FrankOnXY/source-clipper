@@ -30,3 +30,10 @@ test("pinned-first sorting keeps the relative order of equivalent sources", () =
   assert.deepEqual(sortSources(rows, "pinned"), [...pinned, ...active]);
   assert.equal(rows[0], active[0]);
 });
+
+test("pasted citations round-trip escaped titles and normalized URLs", () => {
+  const original = { ...saved, title: "A [literal] _title_ & more" };
+  const citation = formatSources([original], "markdown");
+  assert.deepEqual(parseLinkList("# Notes\r\n\r\n" + citation + "\r\n"), [{ url, title: original.title }]);
+  assert.throws(() => parseLinkList(url + "\nnot-a-url"), /Line 2/u);
+});
