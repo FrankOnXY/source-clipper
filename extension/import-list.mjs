@@ -25,3 +25,15 @@ export function parseLinkList(text) {
   if (!candidates.length) throw new Error("Paste at least one HTTP or HTTPS link.");
   return candidates;
 }
+
+
+export function planMerge(sources, candidates) {
+  const known = new Set(sources.map((source) => source.url));
+  const added = [];
+  for (const source of candidates) {
+    if (known.has(source.url)) continue;
+    known.add(source.url);
+    added.push(source);
+  }
+  return { added, skipped: candidates.length - added.length };
+}
