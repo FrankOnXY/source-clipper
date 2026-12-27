@@ -12,6 +12,14 @@ const backupFile = document.querySelector("#backup-file");
 const backupImport = document.querySelector("#backup-import");
 const list = document.querySelector("#sources");
 const downloadExport = document.querySelector("#download-export");
+const bulkOpen = document.querySelector("#edit-selection");
+const bulkDialog = document.querySelector("#bulk-dialog");
+const bulkChange = document.querySelector("#bulk-change");
+const bulkCount = document.querySelector("#bulk-count");
+const bulkTagLabel = document.querySelector("#bulk-tag-label");
+const bulkTag = document.querySelector("#bulk-tag");
+const bulkError = document.querySelector("#bulk-error");
+const bulkApply = document.querySelector("#bulk-apply");
 const selectResults = document.querySelector("#select-results");
 const clearSelection = document.querySelector("#clear-selection");
 const count = document.querySelector("#count");
@@ -48,6 +56,7 @@ let preparedPaste;
 let editing;
 let current;
 let lastRemoval;
+let bulkUrls = [];
 let activeFilters;
 let sources = [];
 const selected = new Set();
@@ -103,7 +112,7 @@ function render() {
     : items.length + " of " + sources.length + " sources";
   if (selected.size) count.textContent += " · " + selected.size + " selected";
   selectResults.disabled = items.length === 0 || items.every((source) => selected.has(source.url));
-  clearSelection.hidden = selected.size === 0;
+  clearSelection.hidden = bulkOpen.hidden = selected.size === 0;
   empty.hidden = items.length > 0;
   empty.textContent = sources.length ? "No matching sources." : "No sources saved yet.";
   for (const item of items) {
@@ -281,6 +290,46 @@ undo.addEventListener("click", async () => {
   }
 });
 
+bulkOpen.addEventListener("click", () => {
+  bulkUrls = [...selected];
+  bulkCount.textContent = bulkUrls.length + (bulkUrls.length === 1 ? " source selected" : " sources selected");
+  bulkChange.value = "reading";
+  bulkTag.value = "";
+  bulkTagLabel.hidden = true;
+  bulkTag.required = false;
+  bulkError.textContent = "";
+  bulkDialog.showModal();
+  bulkChange.focus();
+});
+
+bulkChange.addEventListener("change", () => {
+  bulkTag.required = bulkChange.value === "tag";
+  bulkTagLabel.hidden = !bulkTag.required;
+  bulkError.textContent = "";
+});
+document.querySelector("#bulk-cancel").addEventListener("click", () => bulkDialog.close());
+
+document.querySelector("#bulk-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  bulkApply.disabled = true;
+  const choice = bulkChange.value;
+  let edit = { kind: "stage", value: choice };
+  if (choice === "tag") edit = { kind: "tag", value: bulkTag.value };
+  if (choice === "pin" || choice === "unpin") edit = { kind: "pinned", value: choice === "pin" };
+  try {
+    const result = await request({ type: "bulk-edit", urls: bulkUrls, edit });
+    sources = result.sources;
+    bulkDialog.close();
+    render();
+    status.textContent = "Updated " + result.changed + " · unchanged " + result.unchanged +
+      (result.missing ? " · unavailable " + result.missing : "") + ".";
+  } catch (error) {
+    bulkError.textContent = error.message;
+  } finally {
+    bulkApply.disabled = false;
+  }
+});
+
 selectResults.addEventListener("click", () => {
   for (const source of filtered()) selected.add(source.url);
   render();
@@ -379,7 +428,7 @@ importPaste.addEventListener("click", async () => {
 
 document.addEventListener("keydown", (event) => {
   if (event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey &&
-      !editor.open && !exportDialog.open && !pasteDialog.open && !event.target.closest("input, textarea, select")) {
+      !editor.open && !exportDialog.open && !pasteDialog.open && !bulkDialog.open && !event.target.closest("input, textarea, select")) {
     event.preventDefault();
     filter.focus();
   }
