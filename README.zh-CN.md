@@ -4,7 +4,7 @@
 
 [项目官网](https://frankonxy.github.io/source-clipper/zh.html) · [English](README.md) · [版本下载](https://github.com/FrankOnXY/source-clipper/releases/latest) · [问题反馈](https://github.com/FrankOnXY/source-clipper/issues)
 
-Source Clipper 是一款用于资料研究和写作的 Chrome 扩展。保存网页标题和链接，补充标签与笔记，再按需导出 Markdown 引用、纯链接或 CSV。
+Source Clipper 是一款用于资料研究和写作的 Chrome 扩展。保存网页标题和链接，补充标签与笔记，再按需导出 Markdown 引用、纯链接、CSV 或 TSV。
 
 <img src="docs/media/popup.png" width="420" alt="Source Clipper 的 Chrome 弹窗，显示来源、标签、笔记与导出功能">
 
@@ -18,10 +18,14 @@ Source Clipper 是一款用于资料研究和写作的 Chrome 扩展。保存网
 ## 收集与导出
 
 1. 点击 **Save current page**。扩展会移除常见跟踪参数，再用清理后的 URL 去重。
-2. 点 **Edit** 修改标题、添加笔记或标签。标签一行一个，每条来源最多 12 个标签，笔记最多 2,000 字符。
-3. 按 **/** 跳到搜索框。可搜索标题、URL、标签和笔记，再用标签筛选和排序缩小范围。
-4. 用 **Copy Markdown**、**Copy URLs** 或 **Copy CSV** 导出。有勾选时导出所选来源，包括当前被筛选隐藏的来源。没有勾选时导出当前结果。**Preview** 可检查文本并手动复制。
+2. 点 **Edit** 修改标题、添加笔记或标签，也可设置阅读状态和置顶。标签一行一个，每条来源最多 12 个标签，笔记最多 2,000 字符。
+3. 按 **/** 跳到搜索框。可搜索标题、URL、标签和笔记，再用标签和阅读状态筛选。优先跟进的来源可以置顶。
+4. 用 **Copy Markdown**、**Copy URLs** 或 **Copy CSV** 导出。有勾选时导出所选来源，包括当前被筛选隐藏的来源。没有勾选时导出当前结果。**Preview** 可检查文本、下载文件或手动复制。TSV 包含阅读状态与置顶列。
 5. **Remove** 删除一条来源。当前弹窗关闭前，可用 **Undo removal** 撤销最后一次删除。
+
+## 粘贴来源
+
+在 **Back up or restore** 中打开 **Paste links**。将纯链接或本扩展生成的 Markdown 引用按一行一条粘贴进去，点击 **Check links** 核对新增和重复数，再点击 **Import links** 写入。
 
 ## 备份与迁移
 
@@ -42,4 +46,4 @@ Source Clipper 是一款用于资料研究和写作的 Chrome 扩展。保存网
 
 需要 Node.js 22.12 或更高版本，以及用于打包的 Python 3。运行 `npm ci --ignore-scripts` 和 `npm test`，再用 `CHROME_PATH=/path/to/chrome npm run test:chrome` 验证真实浏览器。`python3 scripts/package.py` 打包扩展。CI 会复验 ZIP 可重现、测试已打包扩展并生成 SHA-256 校验和。
 
-参见 [50 轮迭代记录](docs/iterations-v0.3.md)和[验收标准](docs/quality.md)。反馈问题时请附上 Chrome 版本、复现步骤和可分享的示例 URL。项目使用 [MIT 许可证](LICENSE)。
+参见 [最新 50 轮迭代记录](docs/iterations-50.md)和[验收标准](docs/quality.md)。反馈问题时请附上 Chrome 版本、复现步骤和可分享的示例 URL。项目使用 [MIT 许可证](LICENSE)。
