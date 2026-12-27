@@ -37,3 +37,11 @@ test("pasted citations round-trip escaped titles and normalized URLs", () => {
   assert.deepEqual(parseLinkList("# Notes\r\n\r\n" + citation + "\r\n"), [{ url, title: original.title }]);
   assert.throws(() => parseLinkList(url + "\nnot-a-url"), /Line 2/u);
 });
+
+test("merge counts both existing and repeated pasted sources", () => {
+  const fresh = parseLinkList("https://example.com/new?utm_source=sample\nhttps://example.com/new\n" + url);
+  const result = planMerge([saved], fresh);
+  assert.equal(result.added.length, 1);
+  assert.equal(result.added[0].url, "https://example.com/new");
+  assert.equal(result.skipped, 2);
+});
