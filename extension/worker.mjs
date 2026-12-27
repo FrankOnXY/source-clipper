@@ -35,8 +35,11 @@ export async function handleSourcesRequest(message, storage) {
         stage: message.stage ?? sources[index].stage,
         pinned: message.pinned ?? sources[index].pinned,
       });
+      const previous = sources[index];
       const next = sources.with(index, updated);
-      await storage.set({ [STORE_KEY]: next });
+      if (JSON.stringify(previous) !== JSON.stringify(updated)) {
+        await storage.set({ [STORE_KEY]: next });
+      }
       return { sources: next, updated };
     }
     case "remove": {
