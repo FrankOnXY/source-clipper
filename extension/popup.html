@@ -64,6 +64,13 @@
       <h2 id="editor-title">Edit source</h2>
       <label>Title <input id="edit-title" maxlength="600" required></label>
       <label>Tags, one per line <textarea id="edit-tags" rows="2" placeholder="Research"></textarea></label>
+      <label>Reading status
+        <select id="edit-stage">
+          <option value="saved">Saved</option>
+          <option value="reading">Reading</option>
+          <option value="done">Done</option>
+        </select>
+      </label>
       <label>Note <textarea id="edit-note" rows="4" maxlength="4000"></textarea></label>
       <p id="edit-error" role="alert"></p>
       <div class="dialog-actions">
