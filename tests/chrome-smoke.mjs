@@ -160,10 +160,14 @@ try {
         type: "update", url: "https://spec.commonmark.org/",
         title: "CommonMark specification", tags: ["Writing", "Reference"],
         note: "Check link syntax before exporting the reading list.",
+        stage: "reading", pinned: true,
       });
     });
+    await popup.select("#sort", "pinned");
+    await popup.waitForFunction(async () => (await chrome.storage.local.get("preferredSort")).preferredSort === "pinned");
     await popup.reload();
     await popup.waitForFunction(() => document.querySelector("#sources .note-summary") !== null);
+    assert.equal(await popup.$eval("#sort", (node) => node.value), "pinned");
     await popup.screenshot({ path: process.env.CLIPPER_SCREENSHOT });
   }
   console.log("Chrome " + await browser.version());
