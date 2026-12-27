@@ -11,7 +11,13 @@ export function parseLinkList(text) {
     if (!line || line.startsWith("#")) continue;
     if (candidates.length >= SOURCE_LIMIT) throw new Error("Paste at most 500 links at once.");
     try {
-      candidates.push(normalizeSource(line));
+      const citation = /^\s*[-*+]\s+\[((?:\\.|[^\\\]])*)\]\(<([^<>]+)>\)$/u.exec(line);
+      if (citation) {
+        const title = citation[1].replace(/\\([\\[\]*_`<>~&])/gu, "$1");
+        candidates.push(normalizeSource(citation[2], title));
+      } else {
+        candidates.push(normalizeSource(line));
+      }
     } catch (error) {
       throw new Error("Line " + (index + 1) + ": " + error.message);
     }
