@@ -24,6 +24,10 @@ const previewExport = document.querySelector("#preview-export");
 const exportDialog = document.querySelector("#export-dialog");
 const previewFormat = document.querySelector("#preview-format");
 const exportText = document.querySelector("#export-text");
+const pasteDialog = document.querySelector("#paste-dialog");
+const pasteText = document.querySelector("#paste-text");
+const pastePreview = document.querySelector("#paste-preview");
+const checkPaste = document.querySelector("#check-paste");
 const copyCsv = document.querySelector("#copy-csv");
 const copyUrls = document.querySelector("#copy-urls");
 const editor = document.querySelector("#editor");
@@ -312,9 +316,31 @@ backupFile.addEventListener("change", async () => {
   }
 });
 
+document.querySelector("#paste-links").addEventListener("click", () => {
+  pasteText.value = "";
+  pastePreview.textContent = "";
+  pasteDialog.showModal();
+  pasteText.focus();
+});
+document.querySelector("#cancel-paste").addEventListener("click", () => pasteDialog.close());
+document.querySelector("#paste-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  checkPaste.disabled = true;
+  try {
+    const result = await request({ type: "preview-links", text: pasteText.value });
+    pastePreview.textContent = result.fits
+      ? result.added + " new · " + result.skipped + " duplicates."
+      : "This import would exceed the 500-source limit.";
+  } catch (error) {
+    pastePreview.textContent = error.message;
+  } finally {
+    checkPaste.disabled = false;
+  }
+});
+
 document.addEventListener("keydown", (event) => {
   if (event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey &&
-      !editor.open && !exportDialog.open && !event.target.closest("input, textarea, select")) {
+      !editor.open && !exportDialog.open && !pasteDialog.open && !event.target.closest("input, textarea, select")) {
     event.preventDefault();
     filter.focus();
   }

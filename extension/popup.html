@@ -60,6 +60,7 @@
       <summary>Back up or restore</summary>
       <div class="backup-actions">
         <button id="backup-download" type="button">Download JSON</button>
+        <button id="paste-links" type="button">Paste links</button>
         <button id="backup-import" type="button">Merge JSON backup</button>
         <input id="backup-file" type="file" accept="application/json,.json" hidden>
       </div>
@@ -105,6 +106,19 @@
       <div class="dialog-actions">
         <button id="select-export" type="button">Select text</button>
         <button type="submit">Close</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="paste-dialog" aria-labelledby="paste-title">
+    <form id="paste-form">
+      <h2 id="paste-title">Import pasted links</h2>
+      <label>One URL or Markdown citation per line
+        <textarea id="paste-text" required rows="7" spellcheck="false"></textarea>
+      </label>
+      <p id="paste-preview" role="status"></p>
+      <div class="dialog-actions">
+        <button id="cancel-paste" type="button">Cancel</button>
+        <button id="check-paste" type="submit">Check links</button>
       </div>
     </form>
   </dialog>
