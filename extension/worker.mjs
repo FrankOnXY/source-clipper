@@ -33,6 +33,7 @@ export async function handleSourcesRequest(message, storage) {
         tags: message.tags ?? sources[index].tags,
         note: message.note ?? sources[index].note,
         stage: message.stage ?? sources[index].stage,
+        pinned: message.pinned ?? sources[index].pinned,
       });
       const next = sources.with(index, updated);
       await storage.set({ [STORE_KEY]: next });

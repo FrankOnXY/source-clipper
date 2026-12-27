@@ -39,6 +39,7 @@ export function normalizeRecord(record) {
     note: normalizeNote(record.note ?? ""),
     savedAt: normalizeDate(record.savedAt),
     ...readingStage(record.stage),
+    ...pinnedFlag(record.pinned),
   };
 }
 
@@ -65,4 +66,10 @@ function readingStage(value) {
   if (value == null || value === "saved") return {};
   if (!SOURCE_STAGES.includes(value)) throw new Error("Invalid source reading status.");
   return { stage: value };
+}
+
+function pinnedFlag(value) {
+  if (value == null || value === false) return {};
+  if (value !== true) throw new Error("Pinned must be a boolean.");
+  return { pinned: true };
 }
