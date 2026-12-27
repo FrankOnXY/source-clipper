@@ -45,3 +45,13 @@ test("merge counts both existing and repeated pasted sources", () => {
   assert.equal(result.added[0].url, "https://example.com/new");
   assert.equal(result.skipped, 2);
 });
+
+test("corrupt local storage stays intact if a save is attempted", async () => {
+  const original = { sources: { invalid: true } };
+  const enqueue = createRequestQueue({
+    async get() { return original; },
+    async set() { assert.fail("Invalid collection must not be replaced."); },
+  });
+  await assert.rejects(enqueue({ type: "save", url, title: "Test" }), /could not be read/u);
+  assert.deepEqual(original.sources, { invalid: true });
+});
