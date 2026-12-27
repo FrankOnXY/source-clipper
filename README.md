@@ -9,7 +9,7 @@
 
 [Project website](https://frankonxy.github.io/source-clipper/) · [简体中文](README.zh-CN.md) · [Releases](https://github.com/FrankOnXY/source-clipper/releases) · [Issue tracker](https://github.com/FrankOnXY/source-clipper/issues)
 
-Source Clipper is a Chrome extension for collecting and exporting source links while researching an article, report, or post. Save web sources on demand, annotate them as you read, and export them as Markdown citations, plain URLs or CSV. The collection stays in the browser profile.
+Source Clipper is a Chrome extension for collecting and exporting source links while researching an article, report, or post. Save web sources on demand, annotate and prioritize them as you read, and export them as Markdown citations, plain URLs, CSV or TSV. The collection stays in the browser profile.
 
 <img src="docs/media/popup.png" width="420" alt="Source Clipper in Chrome showing a saved source list and export controls">
 
@@ -27,10 +27,16 @@ For a source checkout, select `extension/` in step 3. To update an unpacked inst
 ## Collect and export
 
 1. Open a source page and select the toolbar icon. Click **Save current page** to save its title and URL. Source Clipper removes common tracking parameters and uses the resulting URL to check for duplicates.
-2. Select **Edit** to refine the title, add a note or assign tags, one per line. A source can have up to 12 tags and a note of up to 2,000 characters.
-3. Search across titles, URLs, tags and notes. Press **/** in the popup to focus search. The tag filter and sort controls refine the results further.
-4. Choose **Copy Markdown**, **Copy URLs**, or **Copy CSV**. With a selection, the extension exports the selected sources, including any currently hidden by filters. With no selection, it exports the displayed results. Use **Preview** to inspect or manually copy the text.
+2. Select **Edit** to refine the title, add a note or assign tags, one per line. Set a reading status or pin a high-priority source. A source can have up to 12 tags and a note of up to 2,000 characters.
+3. Search across titles, URLs, tags and notes. Press **/** in the popup to focus search. Filter by tag or reading status, and sort by pinned priority or the other available orders.
+4. Choose **Copy Markdown**, **Copy URLs**, or **Copy CSV**. With a selection, the extension exports the selected sources, including any currently hidden by filters. With no selection, it exports the displayed results. Use **Preview** to inspect the text or download a file. TSV includes the reading status and pinned columns.
 5. **Remove** deletes a source. **Undo removal** can recover the latest removal while the popup remains open.
+
+## Import a reading list
+
+Open **Back up or restore → Paste links**. Paste plain URLs or Source Clipper Markdown
+citations, one per line. Select **Check links** to see new and duplicate counts, then
+select **Import links** to add the new entries.
 
 ## Back up or move a collection
 
@@ -60,6 +66,6 @@ python3 scripts/package.py
 
 The browser test uses a temporary Chrome profile and a local test page. GitHub Actions checks the unit tests, validates that two builds produce the same ZIP, and tests toolbar capture, editing, search, selection, export, undo and JSON backup using the unpacked release ZIP. Releases include SHA256SUMS for the ZIP. A Git tag matching the manifest version publishes the tested ZIP to GitHub Releases.
 
-See the [50-round change record](docs/iterations-v0.3.md) and [acceptance criteria](docs/quality.md).
+See the [latest 50-round change record](docs/iterations-50.md) and [acceptance criteria](docs/quality.md).
 
 Report issues with the Chrome version, the steps to reproduce, and a public example URL where applicable. The extension is available under the [MIT License](LICENSE).
