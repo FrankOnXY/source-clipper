@@ -311,7 +311,7 @@ document.querySelector("#bulk-cancel").addEventListener("click", () => bulkDialo
 
 document.querySelector("#bulk-form").addEventListener("submit", async (event) => {
   event.preventDefault();
-  bulkApply.disabled = true;
+  bulkApply.disabled = bulkChange.disabled = bulkTag.disabled = true;
   const choice = bulkChange.value;
   let edit = { kind: "stage", value: choice };
   if (choice === "tag") edit = { kind: "tag", value: bulkTag.value };
@@ -321,12 +321,13 @@ document.querySelector("#bulk-form").addEventListener("submit", async (event) =>
     sources = result.sources;
     bulkDialog.close();
     render();
+    if (bulkOpen.hidden) filter.focus();
     status.textContent = "Updated " + result.changed + " · unchanged " + result.unchanged +
       (result.missing ? " · unavailable " + result.missing : "") + ".";
   } catch (error) {
     bulkError.textContent = error.message;
   } finally {
-    bulkApply.disabled = false;
+    bulkApply.disabled = bulkChange.disabled = bulkTag.disabled = false;
   }
 });
 
