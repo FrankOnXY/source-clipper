@@ -151,6 +151,13 @@ function render() {
       domain.append(" · ", captured);
     }
     details.append(link, domain);
+    if (item.pinned || item.stage) {
+      const workflow = document.createElement("span");
+      workflow.className = "source-workflow";
+      const stage = item.stage === "done" ? "Done" : "Reading";
+      workflow.textContent = [item.pinned && "Pinned", item.stage && stage].filter(Boolean).join(" · ");
+      details.append(workflow);
+    }
     if (item.tags?.length) {
       const tags = document.createElement("div");
       tags.className = "tags";

@@ -65,3 +65,5 @@ dialog textarea { resize: vertical; }
 
 dialog .check-label { display: flex; align-items: center; gap: 6px; }
 dialog .check-label input { width: auto; }
+
+.source-workflow { display: block; color: var(--accent); font-size: .85rem; }
