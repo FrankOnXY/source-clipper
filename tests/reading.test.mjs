@@ -22,3 +22,11 @@ test("searches existing and tagged entries by reading status", () => {
   assert.deepEqual(searchSources([saved, finished], "report", "field", "done"), [finished]);
   assert.deepEqual(searchSources([saved, finished], "report", "field", "reading"), []);
 });
+
+test("pinned-first sorting keeps the relative order of equivalent sources", () => {
+  const active = [{ ...saved, url: url + "/third" }, { ...saved, url: url + "/fourth" }];
+  const pinned = [{ ...saved, url: url + "/first", pinned: true }, { ...saved, url: url + "/second", pinned: true }];
+  const rows = [active[0], pinned[0], active[1], pinned[1]];
+  assert.deepEqual(sortSources(rows, "pinned"), [...pinned, ...active]);
+  assert.equal(rows[0], active[0]);
+});
