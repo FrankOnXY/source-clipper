@@ -51,6 +51,7 @@
       <div class="result-bar">
         <p id="count" aria-live="polite"></p>
         <button id="select-results" type="button">Select results</button>
+        <button id="edit-selection" type="button" hidden>Edit selected</button>
         <button id="clear-selection" type="button" hidden>Clear selection</button>
       </div>
       <ul id="sources"></ul>
@@ -107,6 +108,28 @@
         <button id="select-export" type="button">Select text</button>
         <button id="download-export" type="button">Download</button>
         <button type="submit">Close</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="bulk-dialog" aria-labelledby="bulk-title">
+    <form id="bulk-form">
+      <h2 id="bulk-title">Edit selected sources</h2>
+      <p id="bulk-count"></p>
+      <label>Change
+        <select id="bulk-change">
+          <option value="reading">Mark as reading</option>
+          <option value="done">Mark as done</option>
+          <option value="saved">Mark as saved</option>
+          <option value="pin">Pin</option>
+          <option value="unpin">Unpin</option>
+          <option value="tag">Add a tag</option>
+        </select>
+      </label>
+      <label id="bulk-tag-label" hidden>Tag <input id="bulk-tag" autocomplete="off"></label>
+      <p id="bulk-error" role="alert"></p>
+      <div class="dialog-actions">
+        <button id="bulk-cancel" type="button">Cancel</button>
+        <button id="bulk-apply" class="primary" type="submit">Apply change</button>
       </div>
     </form>
   </dialog>
