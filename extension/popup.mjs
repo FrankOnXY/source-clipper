@@ -1,5 +1,6 @@
 import { exportBackup, MAX_BACKUP_BYTES } from "./backup.mjs";
 import { exportSources, listTags, searchSources, sortSources } from "./search.mjs";
+import { readSort, rememberSort } from "./preferences.mjs";
 import { readStoredSources } from "./records.mjs";
 import { formatSources, normalizeSource } from "./sources.mjs";
 
@@ -402,7 +403,14 @@ filter.addEventListener("keydown", (event) => {
 filter.addEventListener("input", render);
 tagFilter.addEventListener("change", render);
 stageFilter.addEventListener("change", render);
-sort.addEventListener("change", render);
+sort.addEventListener("change", async () => {
+  render();
+  try {
+    await rememberSort(chrome.storage.local, sort.value);
+  } catch (error) {
+    status.textContent = error.message;
+  }
+});
 copyMarkdown.addEventListener("click", () => copy("markdown"));
 copyUrls.addEventListener("click", () => copy("urls"));
 copyCsv.addEventListener("click", () => copy("csv"));
@@ -439,7 +447,11 @@ try {
 }
 
 try {
-  sources = (await request({ type: "list" })).sources;
+  const [{ sources: initial }, order] = await Promise.all([
+    request({ type: "list" }), readSort(chrome.storage.local).catch(() => "newest"),
+  ]);
+  sources = initial;
+  sort.value = order;
 } catch (error) {
   status.textContent = error.message;
 }
