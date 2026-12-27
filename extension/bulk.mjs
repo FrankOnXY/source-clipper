@@ -1,4 +1,4 @@
-import { normalizeRecord, SOURCE_STAGES } from "./records.mjs";
+import { normalizeRecord, normalizeTags, SOURCE_STAGES } from "./records.mjs";
 import { SOURCE_LIMIT } from "./sources.mjs";
 
 export function editSelection(sources, urls, edit) {
@@ -25,5 +25,13 @@ function selectionEdit(edit) {
   if (edit?.kind === "stage" && SOURCE_STAGES.includes(edit.value)) {
     return (source) => normalizeRecord({ ...source, stage: edit.value });
   }
-  throw new Error("Choose a valid reading status.");
+  if (edit?.kind === "pinned" && typeof edit.value === "boolean") {
+    return (source) => normalizeRecord({ ...source, pinned: edit.value });
+  }
+  if (edit?.kind === "tag") {
+    const [tag] = normalizeTags([edit.value]);
+    if (!tag) throw new Error("Enter a tag.");
+    return (source) => normalizeRecord({ ...source, tags: [...source.tags, tag] });
+  }
+  throw new Error("Choose a valid selection edit.");
 }
