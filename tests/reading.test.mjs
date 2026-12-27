@@ -55,3 +55,19 @@ test("corrupt local storage stays intact if a save is attempted", async () => {
   await assert.rejects(enqueue({ type: "save", url, title: "Test" }), /could not be read/u);
   assert.deepEqual(original.sources, { invalid: true });
 });
+
+test("a preview performs no writes and a partial edit retains all untouched fields", async () => {
+  const entry = { ...saved, tags: ["Audit"], note: "Keep", pinned: true };
+  let state = { sources: [entry] };
+  let writes = 0;
+  const enqueue = createRequestQueue({
+    async get() { return state; },
+    async set(next) { state = next; writes++; },
+  });
+  assert.deepEqual(await enqueue({ type: "preview-links", text: url }), { added: 0, skipped: 1, fits: true });
+  await enqueue({ type: "update", url, title: "Research" });
+  assert.equal(writes, 0);
+  await enqueue({ type: "update", url, stage: "reading" });
+  assert.equal(writes, 1);
+  assert.deepEqual(state.sources, [{ ...entry, stage: "reading" }]);
+});
