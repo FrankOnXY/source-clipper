@@ -78,6 +78,14 @@ try {
   await popup.select("#tag-filter", "background, context");
   await popup.click("#select-results");
   assert.match(await popup.$eval("#count", (node) => node.textContent), /1 selected/u);
+  await popup.click("#edit-selection");
+  await popup.waitForSelector("#bulk-dialog[open]");
+  await popup.select("#bulk-change", "tag");
+  await popup.type("#bulk-tag", "Batch review");
+  await popup.click("#bulk-apply");
+  await popup.waitForFunction(() => document.querySelector("#sources .tags").textContent.includes("Batch review"));
+  assert.match(await popup.$eval("#status", (node) => node.textContent), /Updated 1/u);
+
   await popup.click("#preview-export");
   await popup.select("#preview-format", "csv");
   assert.match(await popup.$eval("#export-text", (node) => node.value), /"Edited research source"/u);
