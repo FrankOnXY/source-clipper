@@ -29,9 +29,9 @@ export async function handleSourcesRequest(message, storage) {
       if (index === -1) throw new Error("This source is no longer in the list.");
       const updated = normalizeRecord({
         ...sources[index],
-        title: message.title,
-        tags: message.tags,
-        note: message.note,
+        title: message.title ?? sources[index].title,
+        tags: message.tags ?? sources[index].tags,
+        note: message.note ?? sources[index].note,
       });
       const next = sources.with(index, updated);
       await storage.set({ [STORE_KEY]: next });
