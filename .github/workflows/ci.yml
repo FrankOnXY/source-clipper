@@ -34,10 +34,11 @@ jobs:
     name: Upload module coverage to Codecov
     needs: minimum-node
     if: >-
-      github.ref == 'refs/heads/main' ||
-      (github.event_name == 'pull_request' &&
-       github.event.pull_request.head.repo.full_name == github.repository &&
-       github.actor != 'dependabot[bot]')
+      github.repository == 'FrankOnXY/source-clipper' &&
+      (github.ref == 'refs/heads/main' ||
+       (github.event_name == 'pull_request' &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        github.actor != 'dependabot[bot]'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
