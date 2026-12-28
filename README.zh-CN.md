@@ -48,4 +48,6 @@ Source Clipper 是一款用于资料研究和写作的 Chrome 扩展。保存网
 
 需要 Node.js 22.12 或更高版本，以及用于打包的 Python 3。运行 `npm ci --ignore-scripts` 和 `npm test`，再用 `CHROME_PATH=/path/to/chrome npm run test:chrome` 验证真实浏览器。`python3 scripts/package.py` 打包扩展。CI 会复验 ZIP 可重现、测试已打包扩展并生成 SHA-256 校验和。
 
+运行 `npm run test:coverage` 可生成 `lcov.info`。报告只统计单元测试加载的扩展模块，不包含单独运行的 Chrome 测试。向 `main` 推送或从同一仓库提交代码审查时，CI 会将报告上传到 Codecov。
+
 参见 [最新 50 轮迭代记录](docs/iterations-50.md)和[验收标准](docs/quality.md)。反馈问题时请附上 Chrome 版本、复现步骤和可分享的示例 URL。项目使用 [MIT 许可证](LICENSE)。
