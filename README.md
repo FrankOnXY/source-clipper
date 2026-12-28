@@ -66,6 +66,8 @@ CHROME_PATH="/path/to/chrome" npm run test:chrome
 python3 scripts/package.py
 ```
 
+Run `npm run test:coverage` to write `lcov.info` for the extension modules loaded by the unit tests. This report excludes the separate Chrome test. CI publishes it to Codecov for pushes to `main` and same-repository pull requests from contributors.
+
 The browser test uses a temporary Chrome profile and a local test page. GitHub Actions checks the unit tests, validates that two builds produce the same ZIP, and tests toolbar capture, editing, search, selection, export, undo and JSON backup using the unpacked release ZIP. Releases include SHA256SUMS for the ZIP. A Git tag matching the manifest version publishes the tested ZIP to GitHub Releases.
 
 See the [latest 50-round change record](docs/iterations-50.md) and [acceptance criteria](docs/quality.md).
