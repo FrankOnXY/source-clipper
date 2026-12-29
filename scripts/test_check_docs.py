@@ -143,6 +143,51 @@ class DocumentationLinks(unittest.TestCase):
             ],
         )
 
+    def test_code_span_openers_observe_backslash_parity(self):
+        self.readme.write_text(
+            r"\\`[code](hidden.md)` [after](after.md)"
+            "\n\n"
+            r"\`[literal](literal.md)`"
+            "\n\n"
+            r"\\\\``[code](hidden.md)``"
+            "\n\n"
+            r"\\\`[literal](other.md)`"
+            "\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(
+            check(self.root),
+            [
+                "README.md:1: missing file or directory: after.md",
+                "README.md:3: missing file or directory: literal.md",
+                "README.md:7: missing file or directory: other.md",
+            ],
+        )
+
+    def test_only_defined_reference_suffixes_are_removed_from_headings(self):
+        self.readme.write_text(
+            "# [Setup][ref]\n# [Other][Later  ID]\n"
+            "```\n[ref]: README.md\n```\n[later id]:\n  README.md\n"
+            "[literal](#setupref) [defined](#other) [wrong](#setup)\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(check(self.root), ["README.md:8: missing heading: #setup"])
+
+    def test_list_owned_fence_ends_when_content_dedents(self):
+        self.readme.write_text(
+            "- ```\n  example\n\n[outside](missing.md)\n"
+            "- parent\n    - ~~~\n\n      [code](ignored)\n"
+            "  [parent](visible.md)\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(
+            check(self.root),
+            [
+                "README.md:4: missing file or directory: missing.md",
+                "README.md:9: missing file or directory: visible.md",
+            ],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

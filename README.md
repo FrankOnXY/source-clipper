@@ -43,7 +43,7 @@ Use **Edit selected** to change reading status, pin or unpin entries, or add a t
 
 ## Work across filters
 
-Use Source Clipper 0.6.0 or later.
+These controls require Source Clipper 0.6.0 or later. If the latest release is older, load the [extension directory](extension) from this checkout in a separate Chrome profile to try them with sample data.
 
 1. Filter by a tag and choose **Select results**. Switch tags and select additional sources.
 2. Turn on **Selected only** to review the full selection. Turn it off to restore the previous filters.

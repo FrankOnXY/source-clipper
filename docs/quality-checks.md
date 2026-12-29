@@ -88,8 +88,9 @@ The 0.6.0 review run with Node 22 and Chrome 159 covered **727 of 790
 statements (92.02%)** across all ten extension scripts, including 433 of
 481 popup statements (90.02%). The Chrome test removes the last matching
 tag during selection review and verifies that the restored filter stays
-active until the user clears it. Use the CI artifact for the figures on
-a specific revision.
+active until the user clears it. PR and main runs retain the CI artifact for seven days. Tag runs
+skip the upload. For a tag or an expired report, check out the revision and
+run the statement check above to regenerate the local report.
 
 ## Continuous integration
 

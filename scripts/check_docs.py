@@ -8,9 +8,9 @@ from urllib.parse import unquote, urlsplit
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 LIST_ITEM = re.compile(r" {0,3}(?:[-+*]|[0-9]{1,9}[.)]) +")
 HEADING = re.compile(r"^ {0,3}#{1,6}\s+(.+)")
-# A code span must close with a run of exactly the same length.
-INLINE_CODE = re.compile(r"(?<![`\\])(`+)(?!`)(.*?)(?<!`)\1(?!`)", re.DOTALL)
-LINK_START = re.compile(r"\]\(|^ {0,3}\[[^\]\n]+\]:", re.MULTILINE)
+# An even run of preceding backslashes leaves the opening backtick unescaped.
+INLINE_CODE = re.compile(r"(?<![`\\])(?:\\\\)*(`+)(?!`)(.*?)(?<!`)\1(?!`)", re.DOTALL)
+LINK_START = re.compile(r"\]\(|^ {0,3}\[([^\]\n]+)\]:", re.MULTILINE)
 EMPHASIS = re.compile(r"(?<![\w\\])(_{1,3})(?![_\s])(.+?)(?<![_\s])\1(?!\w)")
 
 
@@ -41,7 +41,13 @@ def destination(text: str, start: int) -> tuple[str, int]:
     return re.sub(r"\\([()])", r"\1", text[start:end]), end
 
 
-def paragraph_links(lines: list[str], first: int) -> list[tuple[int, str]]:
+def reference_key(label: str) -> str:
+    return " ".join(label.split()).casefold()
+
+
+def paragraph_links(
+    lines: list[str], first: int, references: set[str]
+) -> list[tuple[int, str]]:
     # Preserve line numbers when hiding examples that span multiple lines.
     text = INLINE_CODE.sub(
         lambda match: " " + "\n" * match[0].count("\n"), "\n".join(lines)
@@ -50,11 +56,13 @@ def paragraph_links(lines: list[str], first: int) -> list[tuple[int, str]]:
     for match in LINK_START.finditer(text):
         raw, _ = destination(text, match.end())
         if raw:
+            if match[1]:
+                references.add(reference_key(match[1]))
             links.append((first + text.count("\n", 0, match.start()), raw))
     return links
 
 
-def heading_slug(title: str) -> str:
+def heading_slug(title: str, references: set[str]) -> str:
     # Only emphasis delimiters lose underscores. Preserve code and identifiers.
     parts = []
     start = 0
@@ -63,7 +71,12 @@ def heading_slug(title: str) -> str:
         parts.append(code[2])
         start = code.end()
     parts.append(EMPHASIS.sub(r"\2", title[start:]))
-    title = re.sub(r"\[([^]]+)\]\[[^]]*\]", r"\1", "".join(parts))
+
+    def reference_title(match: re.Match) -> str:
+        key = reference_key(match[2] or match[1])
+        return match[1] if key in references else match[0]
+
+    title = re.sub(r"\[([^]]+)\]\[([^]]*)\]", reference_title, "".join(parts))
     # Keep the label of an inline link, including when its path has parentheses.
     for link in reversed(list(re.finditer(r"\]\(", title))):
         _, end = destination(title, link.end())
@@ -74,7 +87,8 @@ def heading_slug(title: str) -> str:
 
 
 def scan(path: Path) -> tuple[set[str], list[tuple[int, str]]]:
-    anchors = set()
+    headings = []
+    references = set()
     links = []
     paragraph = []
     first = 1
@@ -83,22 +97,23 @@ def scan(path: Path) -> tuple[set[str], list[tuple[int, str]]]:
 
     def flush() -> None:
         if paragraph:
-            links.extend(paragraph_links(paragraph, first))
+            links.extend(paragraph_links(paragraph, first, references))
             paragraph.clear()
 
     for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         line = line.expandtabs(4)
-        if fence:
-            closer = line[indents[-1] :] if line.startswith(" " * indents[-1]) else line
-            if re.fullmatch(r" {0,3}" + fence + fence[0] + r"* *", closer):
-                fence = ""
-            continue
         if not line.strip():
             flush()
             continue
-        # Interpret indentation relative to the enclosing list item. Four
-        # spaces can introduce a nested bullet or continuation, not code.
         indent = len(line) - len(line.lstrip(" "))
+        if fence and indent < indents[-1]:
+            # Leaving a list item also ends any fence it owns.
+            fence = ""
+        if fence:
+            if re.fullmatch(r" {0,3}" + fence + fence[0] + r"* *", line[indents[-1] :]):
+                fence = ""
+            continue
+        # Interpret indentation relative to the enclosing list item.
         while indent < indents[-1]:
             indents.pop()
         line = line[indents[-1] :]
@@ -121,19 +136,23 @@ def scan(path: Path) -> tuple[set[str], list[tuple[int, str]]]:
             continue
         if heading := HEADING.match(line):
             flush()
-            base = heading_slug(heading[1])
-            slug = base
-            index = 0
-            while slug in anchors:
-                index += 1
-                slug = f"{base}-{index}"
-            anchors.add(slug)
-            links.extend(paragraph_links([line], number))
+            headings.append(heading[1])
+            links.extend(paragraph_links([line], number, references))
             continue
         if not paragraph:
             first = number
         paragraph.append(line)
     flush()
+    # A reference definition can appear after the heading that uses it.
+    anchors = set()
+    for title in headings:
+        base = heading_slug(title, references)
+        slug = base
+        index = 0
+        while slug in anchors:
+            index += 1
+            slug = f"{base}-{index}"
+        anchors.add(slug)
     return anchors, links
 
 
