@@ -30,7 +30,7 @@ export function parseBackup(text) {
       if (typeof source?.title !== "string") throw new Error("A text title is required.");
       return normalizeRecord(source);
     } catch (error) {
-      throw new Error("Backup source " + (index + 1) + " is invalid. " + error.message);
+      throw new Error("Backup source " + (index + 1) + " is invalid. " + error.message, { cause: error });
     }
   });
 }

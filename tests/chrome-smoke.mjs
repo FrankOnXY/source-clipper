@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -20,7 +21,7 @@ const server = createServer((_, response) => {
   const title = process.env.CLIPPER_SCREENSHOT ? "Research reading list" : "Fixture [source]";
   response.end("<!doctype html><title>" + title + "</title><p>Local test source</p>");
 });
-await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+await new Promise((resolve) => { server.listen(0, "127.0.0.1", resolve); });
 const scratch = await mkdtemp(join(tmpdir(), "clipper-chrome-"));
 let browser;
 try {
@@ -126,7 +127,7 @@ try {
       throw error;
     });
     downloaded = files.find((name) => name.endsWith(".json"));
-    if (!downloaded) await new Promise((resolve) => setTimeout(resolve, 100));
+    if (!downloaded) await delay(100);
   }
   assert.ok(downloaded, "Chrome should download a backup file");
   const restored = parseBackup(await readFile(join(downloads, downloaded), "utf8"));
@@ -183,6 +184,6 @@ try {
   console.log("Toolbar capture, deduplication, search, editing, tag filter, selection, bulk tag editing, CSV preview, clipboard, undo, JSON merge, backup download, and pasted citations passed.");
 } finally {
   await browser?.close();
-  await new Promise((resolve) => server.close(resolve));
+  await new Promise((resolve) => { server.close(resolve); });
   await rm(scratch, { recursive: true, force: true });
 }

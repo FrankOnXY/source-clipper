@@ -62,3 +62,17 @@ test("selection persists across filters and follows the chosen export ordering",
   assert.deepEqual(exportSources(sources, visible, new Set([old.url]), "newest"), [old]);
   assert.deepEqual(exportSources(sources, visible, new Set([old.url, record.url]), "title"), [old, record]);
 });
+
+test("rejects truncated or over-capacity backups before normalizing entries", () => {
+  assert.throws(() => parseBackup('{"format":'), /valid JSON/u);
+  assert.throws(() => parseBackup(exportBackup(Array(501).fill(null))), /at most 500 sources/u);
+  assert.throws(() => parseBackup(exportBackup([old, null])), /Backup source 2 is invalid/u);
+});
+
+test("rejects invalid record and field types before saving", () => {
+  assert.throws(() => normalizeRecord(null), /must be an object/u);
+  assert.throws(() => normalizeRecord({ ...old, tags: ["A", 1] }), /list of text/u);
+  assert.throws(() => normalizeRecord({ ...old, savedAt: "2026-06-01" }), /UTC ISO/u);
+  assert.throws(() => normalizeRecord({ ...old, stage: "unknown" }), /reading status/u);
+  assert.throws(() => normalizeRecord({ ...old, pinned: "true" }), /boolean/u);
+});
