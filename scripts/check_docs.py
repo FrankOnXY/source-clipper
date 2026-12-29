@@ -5,43 +5,135 @@ import sys
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
+FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+LIST_ITEM = re.compile(r" {0,3}(?:[-+*]|[0-9]{1,9}[.)]) +")
 HEADING = re.compile(r"^ {0,3}#{1,6}\s+(.+)")
-INLINE_CODE = re.compile(r"(`+).*?\1")
-# Inline destinations and reference definitions, including <paths with spaces>.
-LINK = re.compile(
-    r"(?:\]\(\s*|^ {0,3}\[[^]]+\]:\s*)(<[^>]+>|(?:[^()\s]|\([^()\s]*\))+)"
-)
+# A code span must close with a run of exactly the same length.
+INLINE_CODE = re.compile(r"(?<![`\\])(`+)(?!`)(.*?)(?<!`)\1(?!`)", re.DOTALL)
+LINK_START = re.compile(r"\]\(|^ {0,3}\[[^\]\n]+\]:", re.MULTILINE)
+EMPHASIS = re.compile(r"(?<![\w\\])(_{1,3})(?![_\s])(.+?)(?<![_\s])\1(?!\w)")
+
+
+def destination(text: str, start: int) -> tuple[str, int]:
+    """Read an angle-bracket or balanced bare path and return its end offset."""
+    while start < len(text) and text[start].isspace():
+        start += 1
+    if text.startswith("<", start):
+        end = text.find(">", start + 1)
+        if end < 0 or "\n" in text[start:end]:
+            return "", start
+        return text[start + 1 : end], end + 1
+    depth = 0
+    end = start
+    while end < len(text) and not text[end].isspace():
+        if text.startswith((r"\(", r"\)"), end):
+            end += 2
+            continue
+        if text[end] == "(":
+            depth += 1
+        elif text[end] == ")":
+            if not depth:
+                break
+            depth -= 1
+        end += 1
+    if depth:
+        return "", start
+    return re.sub(r"\\([()])", r"\1", text[start:end]), end
+
+
+def paragraph_links(lines: list[str], first: int) -> list[tuple[int, str]]:
+    # Preserve line numbers when hiding examples that span multiple lines.
+    text = INLINE_CODE.sub(
+        lambda match: " " + "\n" * match[0].count("\n"), "\n".join(lines)
+    )
+    links = []
+    for match in LINK_START.finditer(text):
+        raw, _ = destination(text, match.end())
+        if raw:
+            links.append((first + text.count("\n", 0, match.start()), raw))
+    return links
+
+
+def heading_slug(title: str) -> str:
+    # Only emphasis delimiters lose underscores. Preserve code and identifiers.
+    parts = []
+    start = 0
+    for code in INLINE_CODE.finditer(title):
+        parts.append(EMPHASIS.sub(r"\2", title[start : code.start()]))
+        parts.append(code[2])
+        start = code.end()
+    parts.append(EMPHASIS.sub(r"\2", title[start:]))
+    title = re.sub(r"\[([^]]+)\]\[[^]]*\]", r"\1", "".join(parts))
+    # Keep the label of an inline link, including when its path has parentheses.
+    for link in reversed(list(re.finditer(r"\]\(", title))):
+        _, end = destination(title, link.end())
+        close = title.find(")", end)
+        if close >= 0:
+            title = title[: link.start()] + title[close + 1 :]
+    return re.sub(r"[^\w -]", "", title.strip().lower()).strip().replace(" ", "-")
 
 
 def scan(path: Path) -> tuple[set[str], list[tuple[int, str]]]:
     anchors = set()
     links = []
+    paragraph = []
+    first = 1
     fence = ""
+    indents = [0]
+
+    def flush() -> None:
+        if paragraph:
+            links.extend(paragraph_links(paragraph, first))
+            paragraph.clear()
+
     for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        line = line.expandtabs(4)
         if fence:
-            if line.strip().startswith(fence) and set(line.strip()) == {fence[0]}:
+            closer = line[indents[-1] :] if line.startswith(" " * indents[-1]) else line
+            if re.fullmatch(r" {0,3}" + fence + fence[0] + r"* *", closer):
                 fence = ""
             continue
-        if marker := FENCE.match(line):
+        if not line.strip():
+            flush()
+            continue
+        # Interpret indentation relative to the enclosing list item. Four
+        # spaces can introduce a nested bullet or continuation, not code.
+        indent = len(line) - len(line.lstrip(" "))
+        while indent < indents[-1]:
+            indents.pop()
+        line = line[indents[-1] :]
+        if item := LIST_ITEM.match(line):
+            flush()
+            indents.append(indents[-1] + item.end())
+            line = line[item.end() :]
+        if line.startswith("    "):
+            # A destination on the following line can be indented.
+            previous = paragraph[-1].rstrip() if paragraph else ""
+            if previous.endswith(("](", "]:")):
+                paragraph.append(line)
+            else:
+                flush()
+            continue
+        marker = FENCE.match(line)
+        if marker and not (marker[1][0] == "`" and "`" in marker[2]):
+            flush()
             fence = marker[1]
             continue
-        if line.startswith(("    ", "\t")):
-            continue
         if heading := HEADING.match(line):
-            # Match GitHub's common heading forms, including repeated headings.
-            title = re.sub(r"\[([^]]+)\]\([^)]*\)", r"\1", heading[1])
-            base = (
-                re.sub(r"[^\w -]", "", title.strip().lower()).strip().replace(" ", "-")
-            )
+            flush()
+            base = heading_slug(heading[1])
             slug = base
             index = 0
             while slug in anchors:
                 index += 1
                 slug = f"{base}-{index}"
             anchors.add(slug)
-        for match in LINK.finditer(INLINE_CODE.sub("", line)):
-            links.append((number, match[1].strip("<>")))
+            links.extend(paragraph_links([line], number))
+            continue
+        if not paragraph:
+            first = number
+        paragraph.append(line)
+    flush()
     return anchors, links
 
 

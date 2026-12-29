@@ -52,3 +52,13 @@ command. Keep a local clone with tags and a copy of the public ZIP and
 checksums. Confirm the successor can build and test the ZIP using their own
 account before transferring release duties. If nobody can publish, document
 the pause and point users to the last verified download.
+
+For current releases, include the source archive alongside the install ZIP and SHA256SUMS. [Check every signature](signatures.md) before testing an install.
+
+## Dependency review
+
+The [dependency review workflow](../.github/workflows/dependencies.yml) runs on pull requests, main updates and a weekly schedule. Run `npm audit --include=dev` against the locked tooling tree. The extension packages its own browser modules. Review lockfile changes, reinstall with `npm ci --ignore-scripts` and run both Chrome tests on an isolated profile. Read the workflow log on failure. Distinguish registry errors from an advisory. Check whether affected code is distributed, runs at build time or handles project inputs. Upgrade affected components and rerun the checks. If a report is inapplicable, retain the component, version, reasoning and review date with the issue or private advisory. Revisit that decision on a dependency change. Handle confidential findings through [SECURITY.md](../SECURITY.md).
+
+## Handoff exercise
+
+The [current roles](../GOVERNANCE.md) identify who can act. Before relying on a deputy, verify consent, repository access and a way to report an absence. Use separate accounts with no shared secrets. In a rehearsal the deputy should demonstrate issue creation and closure, review and merge a harmless change, produce the release artifacts, verify a signature and check access to the publication workflow. Record the date, scope and any remaining restrictions. Keep credentials out of this record. A runbook alone does not establish a successor.

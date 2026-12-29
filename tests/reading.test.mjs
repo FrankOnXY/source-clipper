@@ -4,7 +4,7 @@ import { exportBackup, parseBackup } from "../extension/backup.mjs";
 import { planMerge, parseLinkList } from "../extension/import-list.mjs";
 import { normalizeRecord } from "../extension/records.mjs";
 import { searchSources, sortSources } from "../extension/search.mjs";
-import { formatSources } from "../extension/sources.mjs";
+import { formatSources, MAX_URL_LENGTH } from "../extension/sources.mjs";
 import { createRequestQueue } from "../extension/worker.mjs";
 
 const url = "https://example.com/research";
@@ -14,6 +14,27 @@ test("reads a UTF-8 backup containing a BOM and preserves workflow fields", () =
   const source = { ...saved, stage: "reading", pinned: true };
   assert.deepEqual(parseBackup("\uFEFF" + exportBackup([source])), [source]);
   assert.throws(() => parseBackup({}), /JSON text/u);
+});
+
+test("legacy long URLs survive in-place upgrade and JSON restore but cannot be pasted", async () => {
+  const legacy = { url: url.padEnd(MAX_URL_LENGTH + 1, "a"), title: "Legacy article" };
+  let storage = { sources: [legacy] };
+  const enqueue = createRequestQueue({
+    async get() { return storage; },
+    async set(next) { storage = next; },
+  });
+  const { sources } = await enqueue({ type: "list" });
+  assert.equal(sources[0].url, legacy.url);
+  const backup = exportBackup(sources);
+  storage = { sources: [] };
+  for (const format of ["urls", "markdown"]) {
+    const text = formatSources(sources, format);
+    await assert.rejects(enqueue({ type: "import-links", text }), /Line 1: .*8192/u);
+    assert.deepEqual(storage.sources, []);
+  }
+  const restored = await enqueue({ type: "import", text: backup });
+  assert.equal(restored.added, 1);
+  assert.deepEqual(storage.sources, sources);
 });
 
 test("searches existing and tagged entries by reading status", () => {

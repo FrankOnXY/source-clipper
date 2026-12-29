@@ -62,7 +62,8 @@ let lastRemoval;
 let showSelected = false;
 let rangeAnchor;
 let bulkUrls = [];
-let activeFilters;
+let tagSources;
+let chosenTag = "";
 let sources = [];
 const selected = new Set();
 
@@ -74,7 +75,7 @@ async function request(message) {
 
 function filtered() {
   if (showSelected) return exportSources(sources, [], selected, sort.value);
-  return sortSources(searchSources(sources, filter.value, tagFilter.value, stageFilter.value), sort.value);
+  return sortSources(searchSources(sources, filter.value, chosenTag, stageFilter.value), sort.value);
 }
 
 function exportItems(items = filtered()) {
@@ -82,10 +83,13 @@ function exportItems(items = filtered()) {
 }
 
 function renderTags() {
-  const active = tagFilter.value;
+  const tags = listTags(sources);
+  const active = chosenTag.toLowerCase();
+  // Editing the final match while filters are paused must not widen the search.
+  if (active && !tags.some((tag) => tag.toLowerCase() === active)) tags.push(chosenTag);
   tagFilter.replaceChildren(new Option("All tags", ""));
-  for (const tag of listTags(sources)) tagFilter.add(new Option(tag, tag.toLowerCase()));
-  if ([...tagFilter.options].some((option) => option.value === active)) tagFilter.value = active;
+  for (const tag of tags) tagFilter.add(new Option(tag, tag.toLowerCase()));
+  tagFilter.value = active;
 }
 
 function openEditor(item, trigger) {
@@ -142,16 +146,16 @@ function updateSelection(rows, item, checked, extend) {
 }
 
 function render() {
-  if (activeFilters !== sources) {
+  if (tagSources !== sources) {
     renderTags();
-    activeFilters = sources;
+    tagSources = sources;
   }
   const available = new Set(sources.map((source) => source.url));
   for (const url of selected) if (!available.has(url)) selected.delete(url);
   if (!selected.size) showSelected = false;
   selectedOnly.setAttribute("aria-pressed", String(showSelected));
   filter.disabled = tagFilter.disabled = stageFilter.disabled = showSelected;
-  resetFilters.hidden = showSelected || !(filter.value || tagFilter.value || stageFilter.value);
+  resetFilters.hidden = showSelected || !(filter.value || chosenTag || stageFilter.value);
   const items = filtered();
   renderSelectionBar(items);
   const previous = document.activeElement?.dataset;
@@ -531,8 +535,8 @@ document.addEventListener("keydown", (event) => {
 });
 
 resetFilters.addEventListener("click", () => {
-  filter.value = tagFilter.value = stageFilter.value = "";
-  changeFilters();
+  filter.value = stageFilter.value = "";
+  changeTag("");
   filter.focus();
 });
 
@@ -549,8 +553,15 @@ function changeFilters() {
   rangeAnchor = undefined;
   render();
 }
+
+function changeTag(label) {
+  chosenTag = label;
+  tagSources = undefined;
+  changeFilters();
+}
+
 filter.addEventListener("input", changeFilters);
-tagFilter.addEventListener("change", changeFilters);
+tagFilter.addEventListener("change", () => changeTag(tagFilter.value ? tagFilter.selectedOptions[0].text : ""));
 stageFilter.addEventListener("change", changeFilters);
 sort.addEventListener("change", async () => {
   changeFilters();

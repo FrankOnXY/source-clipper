@@ -1,5 +1,7 @@
 # Update, restore or remove Source Clipper
 
+For 0.6.0 and later, [verify the signed release artifacts](signatures.md) before installation. The worked example below covers an earlier version that predates signing.
+
 These steps cover the unpacked Chrome extension. The example uses
 [0.5.0](https://github.com/FrankOnXY/source-clipper/releases/tag/v0.5.0).
 
@@ -11,10 +13,20 @@ These steps cover the unpacked Chrome extension. The example uses
    the download finished. It contains the full collection, including notes
    and tags. Keep it private and outside the extension installation folder.
 3. In 0.1.0 or 0.2.0, clear the filter and copy the URLs and Markdown to a
-   local document. These versions predate JSON backup. You can later import
-   one list through **Paste links** in 0.4.0 or later.
+   private local document as a reading copy. These versions predate JSON
+   backup. [Update in place](#update-in-place) first. After reloading, check
+   the collection and **Download JSON** before moving the folder or removing
+   the extension.
 4. Keep a copy of the previous install ZIP. Extension files alone cannot
    restore the profile’s collection.
+
+**Long URLs from 0.2.0.** A legacy URL may exceed 8,192 characters.
+**Paste links** in 0.4.0 or later rejects a URL over that limit, including
+one inside a Markdown citation. The limit applies before and after URL
+normalization. An in-place update retains these records. To transfer them,
+use **Back up or restore → Merge JSON backup** with the JSON file saved
+after the update. Verify that the long links open in the destination profile
+before removing the original.
 
 ## Update in place
 

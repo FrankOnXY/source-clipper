@@ -56,6 +56,6 @@ A downloaded backup is a separate copy of private data. See the
 [security design](security-design.md) for input and export rules and
 [recovery instructions](upgrade.md) for moving collections between profiles.
 
-## Changes after 0.5.0
+## Changes in 0.6.0
 
 The [selection module](../extension/selection.mjs) works on a set of URLs owned by the popup. The popup can suspend filters for review without changing saved records. Closing it discards the selection. The worker still validates each requested edit. See [selection controls](selection.md) for examples.

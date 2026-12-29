@@ -15,7 +15,9 @@ selection and leaves the saved collection intact.
 4. Toggle **Selected only** to review the whole selection. Search, tag and
    status filters pause. You can still sort the selection. Uncheck a row to
    drop it. Toggle **Selected only** again to return to the previous filters.
-   Removing the last check returns automatically.
+   Removing the last check returns automatically. If you edit away the last
+   matching tag during review, the restored filter shows no matches.
+   Choose **Clear filters** to see the full collection again.
 
 **Clear selection** unchecks every row, including hidden ones. **Clear
 filters** keeps the selection and resets the search, tag and status controls.

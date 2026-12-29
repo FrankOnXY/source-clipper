@@ -14,6 +14,8 @@
 
 [Architecture](docs/architecture.md) · [Security evidence](docs/assurance.md) · [Upgrade guide](docs/upgrade.md) · [Maintenance](docs/maintenance.md) · [Roadmap](docs/roadmap.md)
 
+[Governance](GOVERNANCE.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Verify release signatures](docs/signatures.md)
+
 Source Clipper is a Chrome extension for collecting and exporting source links while researching an article, report, or post. Save web sources on demand, annotate and prioritize them as you read, and export them as Markdown citations, plain URLs, CSV or TSV. The collection stays in the browser profile.
 
 <img src="docs/media/popup.png" width="420" alt="Source Clipper in Chrome showing a saved source list and export controls">
@@ -39,9 +41,9 @@ For a source checkout, select `extension/` in step 3. To update an unpacked inst
 
 Use **Edit selected** to change reading status, pin or unpin entries, or add a tag. The dialog shows the selection size. A selection can include sources hidden by the current filters.
 
-## Work across filters (development version)
+## Work across filters
 
-Load `extension/` from the current checkout to try these controls. The 0.5.0 ZIP predates them.
+Use Source Clipper 0.6.0 or later.
 
 1. Filter by a tag and choose **Select results**. Switch tags and select additional sources.
 2. Turn on **Selected only** to review the full selection. Turn it off to restore the previous filters.
@@ -81,8 +83,8 @@ python3 scripts/package.py
 
 Run `npm run test:coverage` to write `lcov.info` for the extension modules loaded by the unit tests. This report excludes the separate Chrome test. CI publishes it to Codecov for pushes to `main` and same-repository pull requests from contributors.
 
-The browser test uses a temporary Chrome profile and a local test page. GitHub Actions checks the unit tests, validates that two builds produce the same ZIP, and tests toolbar capture, editing, search, selection, export, undo and JSON backup using the unpacked release ZIP. Releases include SHA256SUMS for the ZIP. A Git tag matching the manifest version publishes the tested ZIP to GitHub Releases.
+The browser test uses a temporary Chrome profile and a local test page. GitHub Actions checks the unit tests, validates that two builds produce the same ZIP, and tests toolbar capture, editing, search, selection, export, undo and JSON backup using the unpacked release ZIP. Run `CHROME_PATH="/path/to/chrome" npm run test:statements` to include every extension script and the popup in the statement report. A matching version tag publishes the tested ZIP, source archive and SHA256SUMS with Sigstore attestations.
 
-See the [latest 50-round change record](docs/iterations-50.md) and [acceptance criteria](docs/quality.md).
+See the [earlier 50-round change record](docs/iterations-50.md) and [acceptance criteria](docs/quality.md).
 
 Report issues with the Chrome version, the steps to reproduce, and a public example URL where applicable. The extension is available under the [MIT License](LICENSE).

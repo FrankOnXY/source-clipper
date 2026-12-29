@@ -2,18 +2,24 @@
   "name": "source-clipper",
   "private": true,
   "scripts": {
-    "lint": "eslint --max-warnings 0 extension tests eslint.config.mjs",
+    "lint": "eslint --max-warnings 0 extension tests scripts/statement-coverage.mjs eslint.config.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:coverage": "node --experimental-test-coverage --test-coverage-lines=90 --test-coverage-branches=85 --test-coverage-functions=90 --test-coverage-include=\"extension/*.mjs\" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=lcov.info --test tests/*.test.mjs",
-    "test:chrome": "node tests/chrome-smoke.mjs"
+    "test:chrome": "node tests/chrome-smoke.mjs",
+    "test:statements": "node scripts/statement-coverage.mjs"
   },
   "engines": {
     "node": "^22.18.0 || >=24"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@stylistic/eslint-plugin": "5.10.0",
     "eslint": "10.17.0",
     "globals": "17.15.1",
+    "istanbul-lib-coverage": "3.2.2",
+    "istanbul-lib-instrument": "6.0.3",
+    "istanbul-lib-report": "3.0.1",
+    "istanbul-reports": "3.2.0",
     "puppeteer-core": "26.3.0"
   }
 }

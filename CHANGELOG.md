@@ -5,11 +5,13 @@ and select **Reload** on `chrome://extensions`. Before moving the directory or
 uninstalling, download a JSON backup in 0.3.0 or later. On older versions,
 clear the filter and copy the full list of URLs first.
 
-## Unreleased
+## [0.6.0](https://github.com/FrankOnXY/source-clipper/releases/tag/v0.6.0) · Review selected sources
 
 [Build and review selections](docs/selection.md) across filters, select ranges with Shift and inspect the scope of a bulk edit or export. These selection controls require no additional browser permissions or storage migration.
 
 When a long title is shortened to 300 characters, a space at the cutoff is now trimmed immediately. This keeps the title consistent when it is exported and restored. Existing backups remain compatible.
+
+The source and release files for this version have [signature verification instructions](docs/signatures.md). Review the [upgrade guide](docs/upgrade.md) before changing your installation.
 
 ## [0.5.0](https://github.com/FrankOnXY/source-clipper/releases/tag/v0.5.0) · Edit a selection
 

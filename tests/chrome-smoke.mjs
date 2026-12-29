@@ -147,6 +147,17 @@ try {
   await popup.waitForFunction(() => document.querySelectorAll("#sources li").length === 0);
   await popup.click(".backup-menu summary");
   await checkSelection(popup);
+  if (process.env.CLIPPER_COVERAGE_DIR) {
+    const workerTarget = await browser.waitForTarget((candidate) =>
+      candidate.type() === "service_worker" &&
+      candidate.url() === "chrome-extension://" + extension.id + "/worker.mjs");
+    const worker = await workerTarget.worker();
+    for (const [name, context] of [["popup", popup], ["worker", worker]]) {
+      const snapshot = await context.evaluate(() => globalThis.__coverage__);
+      assert.ok(snapshot, "Missing instrumentation in " + name);
+      await writeFile(join(process.env.CLIPPER_COVERAGE_DIR, name + ".json"), JSON.stringify(snapshot));
+    }
+  }
   if (process.env.CLIPPER_SCREENSHOT) {
     await popup.evaluate(async () => {
       await chrome.runtime.sendMessage({
@@ -182,7 +193,7 @@ try {
     await popup.screenshot({ path: process.env.CLIPPER_SCREENSHOT });
   }
   console.log("Chrome " + await browser.version());
-  console.log("Toolbar capture, deduplication, search, editing, tag filter, Shift+click and Shift+Space ranges, hidden selections, bulk review, preview invalidation, bulk tag editing, CSV preview, clipboard, undo, JSON merge, backup download, and pasted citations passed.");
+  console.log("Toolbar capture, deduplication, search, editing, tag filter, Shift+click and Shift+Space ranges, hidden selections, paused tag restoration, bulk review, preview invalidation, bulk tag editing, CSV preview, clipboard, undo, JSON merge, backup download, and pasted citations passed.");
 } finally {
   await browser?.close();
   await new Promise((resolve) => { server.close(resolve); });
@@ -200,6 +211,7 @@ async function checkSelection(popup) {
   const checked = () => popup.$$eval("#sources input:checked", (nodes) => nodes.length);
   const text = (selector) => popup.$eval(selector, (node) => node.textContent);
   await popup.waitForFunction(() => document.querySelectorAll("#sources li").length === 3);
+  await checkPausedTag(popup);
   await popup.click(checks);
   assert.equal(await checked(), 1);
   await popup.keyboard.down("Shift");
@@ -273,4 +285,32 @@ async function checkSelection(popup) {
   await popup.evaluate(() => chrome.storage.local.remove("sources"));
   await popup.waitForFunction(() =>
     !document.querySelector("#export-dialog").open && document.querySelectorAll("#sources li").length === 0);
+}
+
+async function checkPausedTag(popup) {
+  await popup.evaluate(() => chrome.runtime.sendMessage({
+    type: "update", url: "https://example.org/north", tags: ["Research"],
+  }));
+  const option = '#tag-filter option[value="research"]';
+  await popup.waitForSelector(option);
+  await popup.select("#tag-filter", "research");
+  assert.deepEqual(await popup.$$eval("#sources a", (links) => links.map((link) => link.textContent)), ["north"]);
+  await popup.click("#select-results");
+  await popup.click("#selected-only");
+  await popup.click('[data-action="edit"]');
+  await popup.waitForSelector("#editor[open]");
+  await popup.$eval("#edit-tags", (input) => { input.value = ""; });
+  await popup.click("#save-edit");
+  await popup.waitForFunction(() => !document.querySelector("#editor").open && !document.querySelector("#sources .tags"));
+  assert.equal((await popup.$$("#sources li")).length, 1);
+  await popup.click("#selected-only");
+  assert.equal(await popup.$eval("#tag-filter", (field) => field.value), "research");
+  assert.equal(await popup.$eval(option, (item) => item.textContent), "Research");
+  assert.equal((await popup.$$("#sources li")).length, 0);
+  assert.equal(await popup.$eval("#empty", (node) => node.textContent), "No matching sources.");
+  assert.match(await popup.$eval("#count", (node) => node.textContent), /1 selected · 1 hidden/u);
+  await popup.click("#reset-filters");
+  assert.equal(await popup.$(option), null);
+  assert.equal((await popup.$$("#sources li")).length, 3);
+  await popup.click("#clear-selection");
 }

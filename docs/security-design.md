@@ -12,6 +12,8 @@ A saved page can supply an untrusted title or URL. A backup may have been edited
 
 ## Distribution and trust
 
+Starting with 0.6.0, [verify each signature](signatures.md) against the expected repository, workflow, tag and commit before installing a release. The automated source snapshots on the release page are outside the set of signed project assets.
+
 The extension provides no account service, password store, encryption, key exchange or cryptographic random number generation. It stores links, including plain HTTP links, without using their destinations as a software update source. Browser navigation is handled by Chrome.
 
 Use the HTTPS [release page](https://github.com/FrankOnXY/source-clipper/releases) for the ZIP and SHA256SUMS. The [build workflow](../.github/workflows/ci.yml) uses the standard `sha256sum` utility. The public checksum detects file changes but cannot by itself verify publisher identity. Never trust a digest fetched over plain HTTP. Verify the expected tag and review the corresponding source. Publication requires a matching version tag and successful checks. The release job has separate write permissions.

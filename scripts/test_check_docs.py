@@ -71,6 +71,78 @@ class DocumentationLinks(unittest.TestCase):
         )
         self.assertEqual(check(self.root), ["README.md:11: missing heading: #example"])
 
+    def test_multiline_destinations_keep_the_opening_line_number(self):
+        self.readme.write_text(
+            "[guide](\n  docs/more/guide.md\n)\n[missing](\n    broken.md\n)\n"
+            "[ref]:\n  absent.md\n[wrapped\nlabel](elsewhere.md)\n",
+            encoding="utf-8",
+        )
+        self.guide.touch()
+        self.assertEqual(
+            check(self.root),
+            [
+                "README.md:4: missing file or directory: broken.md",
+                "README.md:7: missing file or directory: absent.md",
+                "README.md:10: missing file or directory: elsewhere.md",
+            ],
+        )
+
+    def test_multiline_code_spans_require_matching_delimiters(self):
+        self.readme.write_text(
+            "Example ``some ` code\n[inside](missing.md)\nmore`` [after](after.md)\n"
+            "\nUnclosed ` mark\n\n[still checked](real.md)\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(
+            check(self.root),
+            [
+                "README.md:3: missing file or directory: after.md",
+                "README.md:7: missing file or directory: real.md",
+            ],
+        )
+
+    def test_fences_reject_overindented_closers_and_backticks_in_info(self):
+        self.readme.write_text(
+            "```text\n    ```\n[inside](ignored)\n   ````  \n"
+            "```example```\n[after](after.md)\n"
+            "~~~\n    ~~~~\n[inside](ignored)\n~~~\n[end](end.md)\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(
+            check(self.root),
+            [
+                "README.md:6: missing file or directory: after.md",
+                "README.md:11: missing file or directory: end.md",
+            ],
+        )
+
+    def test_heading_emphasis_references_and_literal_underscores(self):
+        self.readme.write_text(
+            "# __Setup__\n# [Setup][ref]\n# _Read_me_\n# `__init__`\n"
+            "# variable__name\n[ref]: README.md\n"
+            "[one](#setup) [two](#setup-1) [three](#read_me)\n"
+            "[code](#__init__) [id](#variable__name) [wrong](#setupref)\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(check(self.root), ["README.md:8: missing heading: #setupref"])
+
+    def test_balanced_destinations_and_indented_list_links(self):
+        (self.root / "file(a(b)).md").touch()
+        self.readme.write_text(
+            "[ok](file(a(b)).md)\n- Parent\n    - [nested](gone(a(b)).md)\n"
+            "    - [valid](file(a(b)).md)\n- Next\n    [continued](broken.md)\n"
+            "\nPlain text\n\n    [code](ignored.md)\n"
+            "# [My heading](file(a(b)).md)\n[anchor](#my-heading)\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(
+            check(self.root),
+            [
+                "README.md:3: missing file or directory: gone(a(b)).md",
+                "README.md:6: missing file or directory: broken.md",
+            ],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

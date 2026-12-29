@@ -1,5 +1,7 @@
 # Contributing to Source Clipper
 
+See [project governance](GOVERNANCE.md) for decisions and responsibilities. Follow our [code of conduct](CODE_OF_CONDUCT.md) in project discussions.
+
 ## Start with the right channel
 
 - Download a [release](https://github.com/FrankOnXY/source-clipper/releases) or follow the [installation guide](README.md#install).
@@ -36,7 +38,7 @@ Every major feature must include automated tests in the same pull request. Cover
 ## Submit a pull request
 
 1. Fork the repository, create a focused branch from the latest `main` and keep unrelated formatting out of the diff.
-2. Match the existing style. Run the [quality checks](docs/quality-checks.md) and fix warnings. A necessary exception must be narrow and include its reason next to the code.
+2. Follow the coding conventions above. Run the [quality checks](docs/quality-checks.md) and fix warnings. A necessary exception must be narrow and include its reason next to the code.
 3. Update the English and Chinese user guides where behavior changes. Record user-visible changes, compatibility and upgrade steps in [the release notes](CHANGELOG.md).
 4. Open a pull request against `main`. Describe what changed, link the relevant issue and list the tests you ran. Include a small example for changes to user-visible output. Address review feedback and wait for the automated checks to pass.
 

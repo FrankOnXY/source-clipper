@@ -1,16 +1,21 @@
 # Source Clipper roadmap
 
-This is a proposal for work after [0.5.0](https://github.com/FrankOnXY/source-clipper/releases/tag/v0.5.0).
-Scope and order may change with feedback. No release date is assigned.
+## January through December 2027
 
-## In development — make selections easier to review
+This twelve-month plan guides prioritization from December 2026. It may change in response to feedback and carries no delivery dates.
+
+- **First six months.** Test selection review on long lists and keyboard-only workflows. Prioritize clearer import diagnostics for duplicate links and invalid backups.
+- **Following six months.** Evaluate citation previews and compatibility with older backups. Preserve a tested path to move collections between profiles.
+- **Throughout the year.** Keep the core collection local and review Chrome platform changes. We do not plan to add account sync, persistent access to all websites, automatic history collection or a hosted reading service.
+
+## Review the 0.6.0 workflow
 
 Today **Select results** adds visible sources to a selection. Changing filters
 can hide some of those sources. The selection continues to control **Edit
 selected** and export. In a long collection it is easy to forget which
 records are still included.
 
-The [development version](selection.md) shows the hidden count and lets
+The [selection workflow](selection.md) shows the hidden count and lets
 readers review the chosen URLs together. A reader should
 be able to remove a mistaken choice without rebuilding the whole selection
 or changing any saved record.
