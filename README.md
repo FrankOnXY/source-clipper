@@ -9,6 +9,8 @@
 
 [Project website](https://frankonxy.github.io/source-clipper/) · [简体中文](README.zh-CN.md) · [Releases](https://github.com/FrankOnXY/source-clipper/releases) · [Issue tracker](https://github.com/FrankOnXY/source-clipper/issues)
 
+[Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Release notes](CHANGELOG.md) · [Quality checks](docs/quality-checks.md)
+
 Source Clipper is a Chrome extension for collecting and exporting source links while researching an article, report, or post. Save web sources on demand, annotate and prioritize them as you read, and export them as Markdown citations, plain URLs, CSV or TSV. The collection stays in the browser profile.
 
 <img src="docs/media/popup.png" width="420" alt="Source Clipper in Chrome showing a saved source list and export controls">
@@ -57,7 +59,7 @@ The extension uses local storage. It runs without host permissions, analytics, a
 
 ## Development and releases
 
-The extension files live in `extension/`. Development requires Node.js 22.12 or later and Python 3 for packaging.
+The extension files live in `extension/`. Development requires Node.js 22.x (22.18.0 or newer) or Node.js 24+ and Python 3 for packaging.
 
 ```sh
 npm ci --ignore-scripts

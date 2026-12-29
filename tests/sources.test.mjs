@@ -80,3 +80,19 @@ test("CSV escapes formula-like values and quoted multiline notes", () => {
   assert.equal(data, '"Title","URL","Tags","Note","Saved at"\r\n' +
     '"\'=total","https://example.org/","A; B","Line 1\n""He said""",""');
 });
+
+test("spreadsheet exports quote formula markers after leading control bytes", () => {
+  const title = "\u0000\u001f  +42";
+  const source = { title, url: "https://example.org/" };
+  const csv = formatSources([source], "csv").split("\r\n")[1];
+  const tsv = formatSources([source], "tsv").split("\n")[1];
+  assert.equal(csv.split(",")[0], '"\'' + title + '"');
+  assert.equal(tsv.split("\t")[0], "'" + title);
+});
+
+test("a title truncated at a word boundary stays stable when normalized again", () => {
+  const prefix = "a".repeat(299);
+  const source = normalizeSource("https://example.org", prefix + " next");
+  assert.equal(source.title, prefix);
+  assert.deepEqual(normalizeSource(source.url, source.title), source);
+});

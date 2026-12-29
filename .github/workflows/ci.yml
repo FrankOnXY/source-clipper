@@ -76,6 +76,8 @@ jobs:
           version="$(node -p 'require("./extension/manifest.json").version')"
           test "$GITHUB_REF_NAME" = "v$version"
       - run: npm ci --ignore-scripts
+      - name: Lint extension and test modules with zero warnings
+        run: npm run lint
       - name: Check and test browser modules
         run: |
           for module in extension/*.mjs; do node --check "$module" || exit; done

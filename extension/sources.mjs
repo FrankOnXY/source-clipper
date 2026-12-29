@@ -7,7 +7,7 @@ const titleLimit = 300;
 
 export function normalizeTitle(value) {
   const text = typeof value === "string" ? value.replace(/\s+/gu, " ").trim() : "";
-  return Array.from(text).slice(0, titleLimit).join("");
+  return Array.from(text).slice(0, titleLimit).join("").trimEnd();
 }
 
 export function normalizeSource(rawUrl, rawTitle, maxLength = MAX_URL_LENGTH) {
@@ -61,6 +61,7 @@ export function formatSources(sources, format) {
 }
 
 function spreadsheetLiteral(value) {
+  // eslint-disable-next-line no-control-regex -- C0 control bytes can precede a spreadsheet formula.
   return /^[\s\u0000-\u001f]*[=+@-]/u.test(value) ? "'" + value : value;
 }
 

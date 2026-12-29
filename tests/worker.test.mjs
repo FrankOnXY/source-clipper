@@ -106,3 +106,30 @@ test("bulk tag validation leaves all selected sources intact if one is full", as
   assert.deepEqual(result.sources[0].tags, []);
   assert.equal(result.sources[1].tags.length, 12);
 });
+
+test("pasting links records each unique source once and a repeated import makes no writes", async () => {
+  const { enqueue, writes } = storage();
+  const request = { type: "import-links", text: url + "\n" + url + "?utm_source=news" };
+  const first = await enqueue(request);
+  assert.deepEqual([first.added, first.skipped], [1, 1]);
+  assert.equal(first.sources[0].url, url);
+  assert.ok(Number.isFinite(Date.parse(first.sources[0].savedAt)));
+  const repeat = await enqueue(request);
+  assert.deepEqual([repeat.added, repeat.skipped], [0, 2]);
+  assert.deepEqual(repeat.sources, first.sources);
+  assert.equal(writes(), 1);
+});
+
+test("bulk pinning is idempotent and rejects invalid operations without writing", async () => {
+  const { enqueue, writes } = storage();
+  await enqueue(capture);
+  const pin = { type: "bulk-edit", urls: [url], edit: { kind: "pinned", value: true } };
+  const pinned = await enqueue(pin);
+  assert.equal(pinned.sources[0].pinned, true);
+  assert.equal((await enqueue(pin)).unchanged, 1);
+  await assert.rejects(enqueue({ ...pin, urls: [] }), /Select between/u);
+  await assert.rejects(enqueue({ ...pin, edit: { kind: "pinned", value: "yes" } }), /valid selection edit/u);
+  await assert.rejects(enqueue({ ...pin, edit: { kind: "tag", value: " " } }), /Enter a tag/u);
+  assert.deepEqual((await enqueue({ type: "list" })).sources, pinned.sources);
+  assert.equal(writes(), 2);
+});

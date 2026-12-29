@@ -19,7 +19,7 @@ export function parseLinkList(text) {
         candidates.push(normalizeSource(line));
       }
     } catch (error) {
-      throw new Error("Line " + (index + 1) + ": " + error.message);
+      throw new Error("Line " + (index + 1) + ": " + error.message, { cause: error });
     }
   }
   if (!candidates.length) throw new Error("Paste at least one HTTP or HTTPS link.");
