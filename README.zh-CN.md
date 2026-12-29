@@ -4,6 +4,8 @@
 
 [项目官网](https://frankonxy.github.io/source-clipper/zh.html) · [English](README.md) · [版本下载](https://github.com/FrankOnXY/source-clipper/releases/latest) · [问题反馈](https://github.com/FrankOnXY/source-clipper/issues)
 
+[参与贡献](CONTRIBUTING.md) · [报告安全问题](SECURITY.md) · [版本变更](CHANGELOG.md) · [质量检查](docs/quality-checks.md)
+
 Source Clipper 是一款用于资料研究和写作的 Chrome 扩展。保存网页标题和链接，补充标签与笔记，再按需导出 Markdown 引用、纯链接、CSV 或 TSV。
 
 <img src="docs/media/popup.png" width="420" alt="Source Clipper 的 Chrome 弹窗，显示来源、标签、笔记与导出功能">
@@ -46,7 +48,7 @@ Source Clipper 是一款用于资料研究和写作的 Chrome 扩展。保存网
 
 ## 开发与发布
 
-需要 Node.js 22.12 或更高版本，以及用于打包的 Python 3。运行 `npm ci --ignore-scripts` 和 `npm test`，再用 `CHROME_PATH=/path/to/chrome npm run test:chrome` 验证真实浏览器。`python3 scripts/package.py` 打包扩展。CI 会复验 ZIP 可重现、测试已打包扩展并生成 SHA-256 校验和。
+需要 Node.js 22.x（至少 22.18.0）或 Node.js 24 及以上版本，以及用于打包的 Python 3。运行 `npm ci --ignore-scripts` 和 `npm test`，再用 `CHROME_PATH=/path/to/chrome npm run test:chrome` 验证真实浏览器。`python3 scripts/package.py` 打包扩展。CI 会复验 ZIP 可重现、测试已打包扩展并生成 SHA-256 校验和。
 
 运行 `npm run test:coverage` 可生成 `lcov.info`。报告只统计单元测试加载的扩展模块，不包含单独运行的 Chrome 测试。向 `main` 推送或从同一仓库提交代码审查时，CI 会将报告上传到 Codecov。
 
