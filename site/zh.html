@@ -8,13 +8,15 @@
   <link rel="alternate" hreflang="en" href="./">
   <link rel="stylesheet" href="style.css">
   <title>Source Clipper · Chrome 网页来源整理工具</title>
+  <script type="module" src="preview.mjs"></script>
 </head>
 <body>
+  <a class="skip" href="#main">跳至正文</a>
   <header class="shell">
     <a class="brand" href="zh.html"><img src="icon.png" width="32" height="32" alt="">Source Clipper</a>
-    <nav aria-label="站点导航"><a href="#install">安装</a><a href="https://github.com/FrankOnXY/source-clipper">GitHub</a><a href="./" lang="en">English</a></nav>
+    <nav aria-label="站点导航"><a href="#preview">试用</a><a href="#install">安装</a><a href="https://github.com/FrankOnXY/source-clipper">GitHub</a><a href="./" lang="en">English</a></nav>
   </header>
-  <main class="shell">
+  <main class="shell" id="main" tabindex="-1">
     <section class="hero">
       <div>
         <h1>把用到的来源留在手边</h1>
@@ -28,6 +30,24 @@
       <article><h2>整理</h2><p>编辑标题，添加标签和笔记。按标题、域名或添加时间排序，也可记录阅读状态、置顶优先资料和搜索已保存的来源。也可以批量修改所选来源的阅读状态、置顶设置或标签。</p></article>
       <article><h2>导出</h2><p>预览、复制或下载 Markdown、纯链接、CSV 和 TSV。也可直接粘贴链接或 Markdown 引用。用完整的 JSON 备份在不同浏览器配置之间迁移。</p></article>
     </section>
+    <section class="details" id="preview" aria-labelledby="preview-title">
+      <div>
+        <h2 id="preview-title">试试导出格式</h2>
+        <p>这条示例链接带有跟踪参数。切换格式，查看清理后的链接、引用或表格。演示仅在本页运行，不读取浏览记录。</p>
+        <p class="sample">示例来源<br><code data-source>https://example.org/notes?id=42&amp;utm_source=demo</code></p>
+      </div>
+      <div class="export-demo">
+        <label hidden>导出格式
+          <select data-format>
+            <option value="markdown">Markdown</option>
+            <option value="urls">纯链接</option>
+            <option value="csv">CSV</option>
+            <option value="tsv">TSV</option>
+          </select>
+        </label>
+        <pre aria-live="polite" tabindex="0" data-output>- [Field notes](&lt;https://example.org/notes?id=42&gt;)</pre>
+      </div>
+    </section>
     <section class="details" id="install">
       <div><h2>在桌面 Chrome 中安装</h2>
         <ol><li>在 GitHub Releases 下载并解压 ZIP。</li><li>打开 <code>chrome://extensions</code>，开启开发者模式。</li><li>选择「加载已解压的扩展程序」，打开包含 <code>manifest.json</code> 的目录。</li></ol>
@@ -39,6 +59,9 @@
     <a href="https://github.com/FrankOnXY/source-clipper/blob/main/CONTRIBUTING.md">参与贡献</a>
     <a href="https://github.com/FrankOnXY/source-clipper/blob/main/SECURITY.md">安全报告</a>
     <a href="https://github.com/FrankOnXY/source-clipper/blob/main/CHANGELOG.md">版本变更</a>
+    <a href="https://github.com/FrankOnXY/source-clipper/blob/main/docs/upgrade.md">升级指南</a>
+    <a href="https://www.bestpractices.dev/en/projects/19008/passing">OpenSSF Best Practices</a>
+    <a href="https://github.com/FrankOnXY/source-clipper/blob/main/docs/signatures.md">核验发布签名</a>
   </footer>
 </body>
 </html>

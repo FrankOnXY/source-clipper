@@ -1,11 +1,16 @@
 import js from "@eslint/js";
+import stylistic from "@stylistic/eslint-plugin";
 import globals from "globals";
 
 export default [
   js.configs.recommended,
   {
+    plugins: { "@stylistic": stylistic },
     linterOptions: { reportUnusedDisableDirectives: "error" },
     rules: {
+      "@stylistic/indent": ["error", 2, { SwitchCase: 1 }],
+      "@stylistic/semi": ["error", "always"],
+      camelcase: ["error", { properties: "never" }],
       "no-eval": "error",
       "no-implied-eval": "error",
       "no-new-func": "error",
@@ -36,7 +41,7 @@ export default [
     languageOptions: { globals: { ...globals.serviceworker, chrome: "readonly" } },
   },
   {
-    files: ["tests/**/*.mjs", "eslint.config.mjs"],
+    files: ["tests/**/*.mjs", "scripts/*coverage*.mjs", "eslint.config.mjs"],
     languageOptions: { globals: globals.nodeBuiltin },
   },
   {

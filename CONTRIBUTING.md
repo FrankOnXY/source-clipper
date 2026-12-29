@@ -1,5 +1,7 @@
 # Contributing to Source Clipper
 
+See [project governance](GOVERNANCE.md) for decisions and responsibilities. Follow our [code of conduct](CODE_OF_CONDUCT.md) in project discussions.
+
 ## Start with the right channel
 
 - Download a [release](https://github.com/FrankOnXY/source-clipper/releases) or follow the [installation guide](README.md#install).
@@ -21,6 +23,14 @@ python3 scripts/build_site.py dist/site
 
 The website build expects a fresh output directory. For popup or service worker changes, follow the [browser test instructions](README.md#development-and-releases) with a compatible Chrome executable. Use synthetic records and a disposable profile. Keep permissions narrow and explain any changes to the manifest or stored data format.
 
+## Coding conventions
+
+Use two spaces, semicolons and camelCase identifiers in ES modules. Prefer named exports for operations and uppercase constants for shared limits. Keep list transformations independent of Chrome APIs. Route collection writes through the worker. Assign page text with DOM methods and render it as text.
+
+Run `npm run lint`. The [ESLint configuration](eslint.config.mjs) rejects undeclared globals, dynamic code generation, HTML insertion and unused suppressions. Reviewers check naming, module boundaries, keyboard behavior and permissions separately.
+
+Use [EditorConfig](.editorconfig) for file defaults. Run `python3 scripts/check_docs.py` to check local documentation links.
+
 ## Tests for changes
 
 Every major feature must include automated tests in the same pull request. Cover the normal workflow and a meaningful failure or boundary case. For example, a bulk edit test can verify that selected records change together and an invalid edit leaves storage untouched. See [the worker tests](tests/worker.test.mjs). For a bug fix, add a regression test when practical and explain what failed before the fix.
@@ -28,7 +38,7 @@ Every major feature must include automated tests in the same pull request. Cover
 ## Submit a pull request
 
 1. Fork the repository, create a focused branch from the latest `main` and keep unrelated formatting out of the diff.
-2. Match the existing style. Run the [quality checks](docs/quality-checks.md) and fix warnings. A necessary exception must be narrow and include its reason next to the code.
+2. Follow the coding conventions above. Run the [quality checks](docs/quality-checks.md) and fix warnings. A necessary exception must be narrow and include its reason next to the code.
 3. Update the English and Chinese user guides where behavior changes. Record user-visible changes, compatibility and upgrade steps in [the release notes](CHANGELOG.md).
 4. Open a pull request against `main`. Describe what changed, link the relevant issue and list the tests you ran. Include a small example for changes to user-visible output. Address review feedback and wait for the automated checks to pass.
 

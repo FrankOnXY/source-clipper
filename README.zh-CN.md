@@ -2,9 +2,15 @@
 
 # Source Clipper
 
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/19008/badge)](https://www.bestpractices.dev/en/projects/19008/passing)
+
 [项目官网](https://frankonxy.github.io/source-clipper/zh.html) · [English](README.md) · [版本下载](https://github.com/FrankOnXY/source-clipper/releases/latest) · [问题反馈](https://github.com/FrankOnXY/source-clipper/issues)
 
 [参与贡献](CONTRIBUTING.md) · [报告安全问题](SECURITY.md) · [版本变更](CHANGELOG.md) · [质量检查](docs/quality-checks.md)
+
+[架构](docs/architecture.md) · [安全设计与验证](docs/assurance.md) · [升级指南](docs/upgrade.md) · [维护流程](docs/maintenance.md) · [路线图](docs/roadmap.md)
+
+[项目治理](GOVERNANCE.md) · [行为准则](CODE_OF_CONDUCT.md) · [核验发布签名](docs/signatures.md)
 
 Source Clipper 是一款用于资料研究和写作的 Chrome 扩展。保存网页标题和链接，补充标签与笔记，再按需导出 Markdown 引用、纯链接、CSV 或 TSV。
 
@@ -26,6 +32,14 @@ Source Clipper 是一款用于资料研究和写作的 Chrome 扩展。保存网
 5. **Remove** 删除一条来源。当前弹窗关闭前，可用 **Undo removal** 撤销最后一次删除。
 
 点 **Edit selected** 可批量修改阅读状态、置顶或取消置顶，也可为选中的来源加标签。弹窗会显示本批数量，其中可能包含被当前筛选隐藏的已选来源。
+
+## 跨筛选整理来源
+
+这些操作需要 0.6.0 或更高版本。如果最新发行版尚未包含这些功能，可用单独的 Chrome 个人资料加载当前源码中的 [extension 目录](extension)，用示例数据试用。
+
+1. 筛选一个标签，点击 **Select results**。切换到另一个标签，继续勾选需要的来源。
+2. 打开 **Selected only** 核对全部所选项。关闭后即可回到之前的筛选结果。
+3. 用 **Preview** 检查导出内容，或在 **Edit selected** 里复核要修改的条目。详见[选择与批量编辑](docs/selection.md)。
 
 ## 粘贴来源
 
@@ -49,6 +63,8 @@ Source Clipper 是一款用于资料研究和写作的 Chrome 扩展。保存网
 ## 开发与发布
 
 需要 Node.js 22.x（至少 22.18.0）或 Node.js 24 及以上版本，以及用于打包的 Python 3。运行 `npm ci --ignore-scripts` 和 `npm test`，再用 `CHROME_PATH=/path/to/chrome npm run test:chrome` 验证真实浏览器。`python3 scripts/package.py` 打包扩展。CI 会复验 ZIP 可重现、测试已打包扩展并生成 SHA-256 校验和。
+
+运行 `CHROME_PATH=/path/to/chrome npm run test:statements` 可核对全部扩展脚本的语句覆盖率，包括弹窗和后台脚本。签名版本会同时发布安装 ZIP、源码压缩包和 SHA256SUMS。
 
 运行 `npm run test:coverage` 可生成 `lcov.info`。报告只统计单元测试加载的扩展模块，不包含单独运行的 Chrome 测试。向 `main` 推送或从同一仓库提交代码审查时，CI 会将报告上传到 Codecov。
 

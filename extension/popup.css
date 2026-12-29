@@ -48,10 +48,10 @@ li button { padding: 4px 7px; }
 .export-actions { margin-top: 9px; }
 .export-actions button, .backup-actions button, .result-bar button { padding: 5px 8px; }
 .result-bar { margin-top: 8px; }
-#count { margin: 0 auto 0 0; color: var(--muted); }
+#count { margin: 0 auto 0 0; color: var(--muted); flex: 1; min-width: 0; }
 .backup-menu { margin-top: 9px; border-top: 1px solid var(--border); padding-top: 7px; }
 .backup-menu summary { cursor: pointer; font-weight: 600; padding-bottom: 4px; }
-.source-selection { flex: none; margin: 0; accent-color: var(--accent); }
+.source-selection { flex: none; margin: 0; width: 16px; height: 16px; cursor: pointer; accent-color: var(--accent); }
 .dialog-actions { justify-content: flex-end; }
 dialog { max-width: calc(100% - 20px); width: 366px; padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: inherit; }
 dialog::backdrop { background: rgb(16 34 48 / 55%); }
@@ -72,6 +72,24 @@ dialog .check-label input { width: auto; }
 .actions input[type="search"] { grid-column: 1 / -1; }
 
 #bulk-tag-label[hidden] { display: none; }
-#bulk-count { color: var(--muted); margin: 0 0 8px; }
+.scope { color: var(--muted); margin: 0 0 8px; }
 #bulk-error { color: light-dark(#9d251e, #ff9a92); margin: 0 0 8px; }
 #bulk-error:empty { display: none; }
+
+.selection-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+.selection-actions button { padding: 5px 6px; font-size: .92rem; }
+.result-bar:has(#selected-only:not([hidden])) .selection-actions { width: 100%; }
+.selection-actions button:last-child { margin-left: auto; }
+#selected-only[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: currentColor;
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+#sources li:has(.source-selection:checked) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+}
+#bulk-review { margin-bottom: 10px; }
+#bulk-review summary { cursor: pointer; color: var(--accent); }
+#bulk-items { max-height: 120px; overflow: auto; margin: 4px 0; padding-inline-start: 26px; }
+#bulk-items li { display: list-item; padding: 3px 0; border: 0; margin: 0; overflow-wrap: anywhere; }

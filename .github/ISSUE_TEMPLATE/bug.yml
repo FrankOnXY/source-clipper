@@ -1,0 +1,34 @@
+name: Bug report
+description: Report a reproducible problem with the Chrome extension.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report will be public. [Report security concerns privately](https://github.com/FrankOnXY/source-clipper/security/advisories/new).
+  - type: input
+    id: environment
+    attributes:
+      label: Extension version, Chrome version and operating system
+      description: Include the commit if testing from source.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Use example.org and fictitious notes. Never paste real backups, personal URLs or browser profiles.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: Actual result
+      description: Remove personal details from diagnostics.
+    validations:
+      required: true

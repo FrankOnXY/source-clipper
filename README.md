@@ -3,6 +3,7 @@
 # Source Clipper
 
 [![CI](https://github.com/FrankOnXY/source-clipper/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/FrankOnXY/source-clipper/actions/workflows/ci.yml)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/19008/badge)](https://www.bestpractices.dev/en/projects/19008/passing)
 [![Latest release](https://img.shields.io/github/v/release/FrankOnXY/source-clipper)](https://github.com/FrankOnXY/source-clipper/releases/latest)
 [![Chrome Manifest V3](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4)](https://developer.chrome.com/docs/extensions/)
 [![MIT license](https://img.shields.io/github/license/FrankOnXY/source-clipper)](LICENSE)
@@ -10,6 +11,10 @@
 [Project website](https://frankonxy.github.io/source-clipper/) · [简体中文](README.zh-CN.md) · [Releases](https://github.com/FrankOnXY/source-clipper/releases) · [Issue tracker](https://github.com/FrankOnXY/source-clipper/issues)
 
 [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Release notes](CHANGELOG.md) · [Quality checks](docs/quality-checks.md)
+
+[Architecture](docs/architecture.md) · [Security evidence](docs/assurance.md) · [Upgrade guide](docs/upgrade.md) · [Maintenance](docs/maintenance.md) · [Roadmap](docs/roadmap.md)
+
+[Governance](GOVERNANCE.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Verify release signatures](docs/signatures.md)
 
 Source Clipper is a Chrome extension for collecting and exporting source links while researching an article, report, or post. Save web sources on demand, annotate and prioritize them as you read, and export them as Markdown citations, plain URLs, CSV or TSV. The collection stays in the browser profile.
 
@@ -35,6 +40,14 @@ For a source checkout, select `extension/` in step 3. To update an unpacked inst
 5. **Remove** deletes a source. **Undo removal** can recover the latest removal while the popup remains open.
 
 Use **Edit selected** to change reading status, pin or unpin entries, or add a tag. The dialog shows the selection size. A selection can include sources hidden by the current filters.
+
+## Work across filters
+
+These controls require Source Clipper 0.6.0 or later. If the latest release is older, load the [extension directory](extension) from this checkout in a separate Chrome profile to try them with sample data.
+
+1. Filter by a tag and choose **Select results**. Switch tags and select additional sources.
+2. Turn on **Selected only** to review the full selection. Turn it off to restore the previous filters.
+3. Check the export with **Preview** or review the targets in **Edit selected**. See [selection and bulk editing](docs/selection.md).
 
 ## Import a reading list
 
@@ -70,8 +83,8 @@ python3 scripts/package.py
 
 Run `npm run test:coverage` to write `lcov.info` for the extension modules loaded by the unit tests. This report excludes the separate Chrome test. CI publishes it to Codecov for pushes to `main` and same-repository pull requests from contributors.
 
-The browser test uses a temporary Chrome profile and a local test page. GitHub Actions checks the unit tests, validates that two builds produce the same ZIP, and tests toolbar capture, editing, search, selection, export, undo and JSON backup using the unpacked release ZIP. Releases include SHA256SUMS for the ZIP. A Git tag matching the manifest version publishes the tested ZIP to GitHub Releases.
+The browser test uses a temporary Chrome profile and a local test page. GitHub Actions checks the unit tests, validates that two builds produce the same ZIP, and tests toolbar capture, editing, search, selection, export, undo and JSON backup using the unpacked release ZIP. Run `CHROME_PATH="/path/to/chrome" npm run test:statements` to include every extension script and the popup in the statement report. A matching version tag publishes the tested ZIP, source archive and SHA256SUMS with Sigstore attestations.
 
-See the [latest 50-round change record](docs/iterations-50.md) and [acceptance criteria](docs/quality.md).
+See the [earlier 50-round change record](docs/iterations-50.md) and [acceptance criteria](docs/quality.md).
 
 Report issues with the Chrome version, the steps to reproduce, and a public example URL where applicable. The extension is available under the [MIT License](LICENSE).

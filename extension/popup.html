@@ -42,17 +42,21 @@
         </label>
         <button id="reset-filters" type="button" hidden>Clear filters</button>
       </div>
-      <div class="export-actions" role="group" aria-label="Copy sources">
+      <div class="export-actions" role="group" aria-label="Copy sources" aria-describedby="count">
         <button id="copy-markdown" type="button">Copy Markdown</button>
         <button id="copy-urls" type="button">Copy URLs</button>
         <button id="copy-csv" type="button">Copy CSV</button>
         <button id="preview-export" type="button">Preview</button>
       </div>
       <div class="result-bar">
-        <p id="count" aria-live="polite"></p>
-        <button id="select-results" type="button">Select results</button>
-        <button id="edit-selection" type="button" hidden>Edit selected</button>
-        <button id="clear-selection" type="button" hidden>Clear selection</button>
+        <p id="count" role="status" aria-atomic="true"></p>
+        <button id="selected-only" type="button" aria-pressed="false" aria-controls="sources" title="Review the full selection with filters paused" hidden>Selected only</button>
+        <div class="selection-actions" role="group" aria-label="Selection">
+          <button id="select-results" type="button" aria-keyshortcuts="Control+A Meta+A" title="Add all visible results. Ctrl+A or ⌘A in the list.">Select results</button>
+          <button id="deselect-results" type="button" title="Deselect visible results and keep hidden selections" hidden>Deselect results</button>
+          <button id="edit-selection" type="button" hidden>Edit selected</button>
+          <button id="clear-selection" type="button" title="Deselect all sources, including hidden ones" hidden>Clear selection</button>
+        </div>
       </div>
       <ul id="sources"></ul>
       <p id="empty">No sources saved yet.</p>
@@ -92,9 +96,10 @@
       </div>
     </form>
   </dialog>
-  <dialog id="export-dialog" aria-labelledby="export-title">
+  <dialog id="export-dialog" aria-labelledby="export-title" aria-describedby="export-count">
     <form method="dialog">
       <h2 id="export-title">Export preview</h2>
+      <p class="scope" id="export-count" role="status"></p>
       <label>Format
         <select id="preview-format">
           <option value="markdown">Markdown</option>
@@ -111,10 +116,14 @@
       </div>
     </form>
   </dialog>
-  <dialog id="bulk-dialog" aria-labelledby="bulk-title">
+  <dialog id="bulk-dialog" aria-labelledby="bulk-title" aria-describedby="bulk-count">
     <form id="bulk-form">
       <h2 id="bulk-title">Edit selected sources</h2>
-      <p id="bulk-count"></p>
+      <p class="scope" id="bulk-count"></p>
+      <details id="bulk-review">
+        <summary>Review selected sources</summary>
+        <ol id="bulk-items" tabindex="0" aria-label="Selected titles and URLs"></ol>
+      </details>
       <label>Change
         <select id="bulk-change">
           <option value="reading">Mark as reading</option>
