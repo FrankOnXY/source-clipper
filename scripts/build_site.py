@@ -32,6 +32,8 @@ def main():
     shutil.copytree(ROOT / "site", output)
     shutil.copyfile(ROOT / "extension/icons/icon-128.png", output / "icon.png")
     shutil.copyfile(ROOT / "docs/media/popup.png", output / "popup.png")
+    # Run the same pure formatter on the site and in the extension.
+    shutil.copyfile(ROOT / "extension/sources.mjs", output / "sources.mjs")
     for page in output.glob("*.html"):
         LocalAssets(output).feed(page.read_text(encoding="utf-8"))
     print(f"Verified site assets in {output}")

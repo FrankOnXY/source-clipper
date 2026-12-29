@@ -1,0 +1,61 @@
+# How Source Clipper handles a source
+
+This guide describes [0.5.0](https://github.com/FrankOnXY/source-clipper/tree/v0.5.0).
+The extension runs in a desktop Chrome profile. The toolbar popup owns the
+current view. The Manifest V3 service worker owns collection updates.
+
+```text
+Active tab ── title and URL ──► popup.mjs ◄──► clipboard / local files
+                                  │  ▲
+                  runtime message │  │ result or error
+                                  ▼  │
+                               worker.mjs
+                                  │  ▲
+                     one request  │  │ stored records
+                       at a time  ▼  │
+                       chrome.storage.local
+                         sources · preferredSort
+```
+
+The diagram shows the collection path. The popup reads and writes the
+separate `preferredSort` key directly through [preferences.mjs](../extension/preferences.mjs).
+
+## A capture from click to storage
+
+1. The [manifest](../extension/manifest.json) grants `activeTab` and `storage`.
+   [popup.mjs](../extension/popup.mjs) queries the active tab when opened.
+   **Save current page** sends the title and URL to the worker.
+2. [worker.mjs](../extension/worker.mjs) accepts messages from the extension
+   and queues operations in order. Each request reads the latest stored array.
+   A rejected request returns an error and leaves the queue usable.
+3. [sources.mjs](../extension/sources.mjs) normalizes HTTP and HTTPS URLs
+   and removes known tracking parameters. [records.mjs](../extension/records.mjs)
+   checks record fields. A duplicate URL leaves the existing record intact.
+   A new record receives a capture timestamp and goes first in the list.
+4. The popup renders the result and listens for storage changes. Search,
+   filters, selected URLs and the last removal live in the popup. Closing
+   it discards that temporary state. The collection and sort order persist.
+
+## What each operation can change
+
+| Operation | Scope and owner |
+| --- | --- |
+| Search or export | [search.mjs](../extension/search.mjs) selects the visible results if the selection is empty. Otherwise it includes every selected URL, even those hidden by filters. Export formatters do not write the collection. |
+| Edit selected | The popup snapshots the URLs. [bulk.mjs](../extension/bulk.mjs) validates the batch before the worker writes changed records together. |
+| Import links | [import-list.mjs](../extension/import-list.mjs) parses pasted citations or URLs. Preview counts additions and duplicates. Import recalculates the merge against current storage. |
+| JSON backup | [backup.mjs](../extension/backup.mjs) serializes the full collection. Restore checks the format and records, then merges by URL within the 500-source limit. |
+
+## Dependencies and boundaries
+
+Chrome runs the modules in the unpacked extension. Node.js, ESLint and the
+Chrome test driver are development tools. [Python packaging](../scripts/package.py)
+assembles the extension files and license into the install ZIP. The website
+and test fixtures stay outside it.
+
+A downloaded backup is a separate copy of private data. See the
+[security design](security-design.md) for input and export rules and
+[recovery instructions](upgrade.md) for moving collections between profiles.
+
+## Changes after 0.5.0
+
+The [selection module](../extension/selection.mjs) works on a set of URLs owned by the popup. The popup can suspend filters for review without changing saved records. Closing it discards the selection. The worker still validates each requested edit. See [selection controls](selection.md) for examples.

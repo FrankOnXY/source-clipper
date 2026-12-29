@@ -146,6 +146,7 @@ try {
   await popup.click('[data-action="remove"]');
   await popup.waitForFunction(() => document.querySelectorAll("#sources li").length === 0);
   await popup.click(".backup-menu summary");
+  await checkSelection(popup);
   if (process.env.CLIPPER_SCREENSHOT) {
     await popup.evaluate(async () => {
       await chrome.runtime.sendMessage({
@@ -181,9 +182,95 @@ try {
     await popup.screenshot({ path: process.env.CLIPPER_SCREENSHOT });
   }
   console.log("Chrome " + await browser.version());
-  console.log("Toolbar capture, deduplication, search, editing, tag filter, selection, bulk tag editing, CSV preview, clipboard, undo, JSON merge, backup download, and pasted citations passed.");
+  console.log("Toolbar capture, deduplication, search, editing, tag filter, Shift+click and Shift+Space ranges, hidden selections, bulk review, preview invalidation, bulk tag editing, CSV preview, clipboard, undo, JSON merge, backup download, and pasted citations passed.");
 } finally {
   await browser?.close();
   await new Promise((resolve) => { server.close(resolve); });
   await rm(scratch, { recursive: true, force: true });
+}
+
+async function checkSelection(popup) {
+  // Synthetic sources remain in the temporary test profile.
+  await popup.evaluate(async () => {
+    for (const id of ["north", "south", "west"]) {
+      await chrome.runtime.sendMessage({ type: "save", title: id, url: "https://example.org/" + id });
+    }
+  });
+  const checks = "#sources .source-selection";
+  const checked = () => popup.$$eval("#sources input:checked", (nodes) => nodes.length);
+  const text = (selector) => popup.$eval(selector, (node) => node.textContent);
+  await popup.waitForFunction(() => document.querySelectorAll("#sources li").length === 3);
+  await popup.click(checks);
+  assert.equal(await checked(), 1);
+  await popup.keyboard.down("Shift");
+  await popup.click("#sources li:last-child .source-selection");
+  await popup.keyboard.up("Shift");
+  assert.equal(await checked(), 3);
+  await popup.click("#clear-selection");
+  await popup.click(checks);
+  await popup.focus("#sources li:last-child .source-selection");
+  await popup.keyboard.down("Shift");
+  await popup.keyboard.press("Space");
+  await popup.keyboard.up("Shift");
+  assert.equal(await checked(), 3);
+  await popup.type("#filter", "north");
+  assert.match(await text("#count"), /3 selected · 2 hidden/u);
+  // Headless keyboard bindings vary by OS. Check that both native shortcuts
+  // are left to the text field, without imposing one platform's behavior.
+  assert.equal(await popup.$eval("#filter", (node) => ["ctrlKey", "metaKey"].every((modifier) =>
+    node.dispatchEvent(new KeyboardEvent("keydown", {
+      key: "a", [modifier]: true, bubbles: true, cancelable: true,
+    })))), true);
+  await popup.click("#deselect-results");
+  assert.equal(await checked(), 0);
+  assert.match(await text("#count"), /2 selected · 2 hidden/u);
+  await popup.click("#selected-only");
+  assert.equal(await checked(), 2);
+  assert.equal(await popup.$eval("#filter", (node) => node.disabled), true);
+  assert.equal(await popup.$eval("#selected-only", (node) => node.getAttribute("aria-pressed")), "true");
+  await popup.click("#selected-only");
+  assert.equal(await popup.$eval("#filter", (node) => node.value), "north");
+  assert.equal((await popup.$$(checks)).length, 1);
+  await popup.click("#select-results");
+  assert.match(await text("#count"), /3 selected · 2 hidden/u);
+  await popup.click("#edit-selection");
+  assert.match(await text("#bulk-count"), /3 selected · 2 hidden/u);
+  assert.equal(await text("#bulk-apply"), "Apply to 3");
+  await popup.click("#bulk-review summary");
+  assert.equal((await popup.$$("#bulk-items li")).length, 3);
+  if (process.env.CLIPPER_REVIEW_SCREENSHOT) {
+    await popup.screenshot({ path: process.env.CLIPPER_REVIEW_SCREENSHOT });
+  }
+  await popup.click("#bulk-cancel");
+  await popup.click("#preview-export");
+  assert.match(await text("#export-count"), /3 selected · 2 hidden/u);
+  await popup.select("#preview-format", "urls");
+  assert.equal(await popup.$eval("#export-text", (node) => node.value.split("\n").length), 3);
+  await popup.click('#export-dialog button[type="submit"]');
+  await popup.click("#clear-selection");
+  await popup.click("#reset-filters");
+  assert.equal(await checked(), 0);
+  assert.equal((await popup.$$(checks)).length, 3);
+  await popup.focus(checks);
+  await popup.keyboard.down("Control");
+  await popup.keyboard.press("a");
+  await popup.keyboard.up("Control");
+  assert.equal(await checked(), 3);
+  assert.equal(await popup.$eval(checks, (node) => node === document.activeElement), true);
+  await popup.click("#selected-only");
+  await popup.click(checks);
+  assert.equal((await popup.$$(checks)).length, 2);
+  assert.equal(await popup.$eval(checks, (node) => node === document.activeElement), true);
+  await popup.click("#preview-export");
+  // Keep an unselected record. Losing the selection must not export that record.
+  await popup.evaluate(async () => {
+    const { sources } = await chrome.storage.local.get("sources");
+    await chrome.storage.local.set({ sources: [sources[0]] });
+  });
+  await popup.waitForFunction(() =>
+    !document.querySelector("#export-dialog").open && document.querySelectorAll("#sources li").length === 1);
+  assert.equal(await checked(), 0);
+  await popup.evaluate(() => chrome.storage.local.remove("sources"));
+  await popup.waitForFunction(() =>
+    !document.querySelector("#export-dialog").open && document.querySelectorAll("#sources li").length === 0);
 }

@@ -1,5 +1,6 @@
 import { exportBackup, MAX_BACKUP_BYTES } from "./backup.mjs";
 import { exportSources, listTags, searchSources, sortSources } from "./search.mjs";
+import { selectRange, selectRows, selectionCounts, selectionLabel } from "./selection.mjs";
 import { readSort, rememberSort } from "./preferences.mjs";
 import { readStoredSources } from "./records.mjs";
 import { formatSources, normalizeSource } from "./sources.mjs";
@@ -21,6 +22,8 @@ const bulkTag = document.querySelector("#bulk-tag");
 const bulkError = document.querySelector("#bulk-error");
 const bulkApply = document.querySelector("#bulk-apply");
 const selectResults = document.querySelector("#select-results");
+const deselectResults = document.querySelector("#deselect-results");
+const selectedOnly = document.querySelector("#selected-only");
 const clearSelection = document.querySelector("#clear-selection");
 const count = document.querySelector("#count");
 const empty = document.querySelector("#empty");
@@ -56,6 +59,8 @@ let preparedPaste;
 let editing;
 let current;
 let lastRemoval;
+let showSelected = false;
+let rangeAnchor;
 let bulkUrls = [];
 let activeFilters;
 let sources = [];
@@ -68,6 +73,7 @@ async function request(message) {
 }
 
 function filtered() {
+  if (showSelected) return exportSources(sources, [], selected, sort.value);
   return sortSources(searchSources(sources, filter.value, tagFilter.value, stageFilter.value), sort.value);
 }
 
@@ -95,24 +101,62 @@ function openEditor(item, trigger) {
   editTitle.focus();
 }
 
+function renderSelectionBar(items) {
+  const { visible, remaining } = selectionCounts(selected, items);
+  copyMarkdown.disabled = copyUrls.disabled = copyCsv.disabled = previewExport.disabled = !selected.size && !items.length;
+  const results = items.length === sources.length
+    ? sources.length + (sources.length === 1 ? " source" : " sources")
+    : items.length + " of " + sources.length;
+  count.textContent = showSelected
+    ? selected.size + " selected · Filters paused"
+    : results + (selected.size ? " · " + selectionLabel(selected, items) : "");
+  selectResults.hidden = showSelected;
+  selectResults.disabled = !remaining;
+  deselectResults.hidden = !selected.size || showSelected;
+  deselectResults.disabled = !visible;
+  selectedOnly.hidden = clearSelection.hidden = bulkOpen.hidden = selected.size === 0;
+}
+
+// Preserve keyboard focus and scroll position when only checkboxes change.
+function syncSelection(rows) {
+  renderSelectionBar(rows);
+  for (const box of list.querySelectorAll(".source-selection")) {
+    box.checked = selected.has(box.dataset.source);
+  }
+}
+
+function updateSelection(rows, item, checked, extend) {
+  selectRange(selected, rows, extend ? rangeAnchor : undefined, item.url, checked);
+  rangeAnchor = item.url;
+  if (!showSelected) {
+    syncSelection(rows);
+    return;
+  }
+  // A deselected row disappears in review mode. Focus its nearest neighbor.
+  const index = rows.indexOf(item);
+  render();
+  if (showSelected) {
+    const controls = list.querySelectorAll(".source-selection");
+    controls[Math.min(index, controls.length - 1)]?.focus();
+  }
+}
+
 function render() {
   if (activeFilters !== sources) {
     renderTags();
     activeFilters = sources;
   }
-  resetFilters.hidden = !(filter.value || tagFilter.value || stageFilter.value);
   const available = new Set(sources.map((source) => source.url));
   for (const url of selected) if (!available.has(url)) selected.delete(url);
+  if (!selected.size) showSelected = false;
+  selectedOnly.setAttribute("aria-pressed", String(showSelected));
+  filter.disabled = tagFilter.disabled = stageFilter.disabled = showSelected;
+  resetFilters.hidden = showSelected || !(filter.value || tagFilter.value || stageFilter.value);
   const items = filtered();
+  renderSelectionBar(items);
   const previous = document.activeElement?.dataset;
+  const scrollTop = list.scrollTop;
   list.replaceChildren();
-  copyMarkdown.disabled = copyUrls.disabled = copyCsv.disabled = previewExport.disabled = exportItems(items).length === 0;
-  count.textContent = items.length === sources.length
-    ? sources.length + (sources.length === 1 ? " source" : " sources")
-    : items.length + " of " + sources.length + " sources";
-  if (selected.size) count.textContent += " · " + selected.size + " selected";
-  selectResults.disabled = items.length === 0 || items.every((source) => selected.has(source.url));
-  clearSelection.hidden = bulkOpen.hidden = selected.size === 0;
   empty.hidden = items.length > 0;
   empty.textContent = sources.length ? "No matching sources." : "No sources saved yet.";
   for (const item of items) {
@@ -124,10 +168,16 @@ function render() {
     checkbox.dataset.source = item.url;
     checkbox.dataset.action = "select";
     checkbox.setAttribute("aria-label", "Select " + item.title);
-    checkbox.addEventListener("change", () => {
-      if (checkbox.checked) selected.add(item.url);
-      else selected.delete(item.url);
-      render();
+    checkbox.title = "Shift+click or Shift+Space to select a range";
+    checkbox.setAttribute("aria-keyshortcuts", "Shift+Space");
+    checkbox.addEventListener("click", (event) => {
+      updateSelection(items, item, checkbox.checked, event.shiftKey);
+    });
+    checkbox.addEventListener("keydown", (event) => {
+      if (event.key === " " && event.shiftKey) {
+        event.preventDefault();
+        if (!event.repeat) updateSelection(items, item, !checkbox.checked, true);
+      }
     });
     const details = document.createElement("div");
     details.className = "source-details";
@@ -201,9 +251,10 @@ function render() {
     list.append(row);
   }
   if (previous?.source) {
+    list.scrollTop = scrollTop;
     const replacement = [...list.querySelectorAll("[data-source]")].find((control) =>
       control.dataset.source === previous.source && control.dataset.action === previous.action);
-    (replacement ?? filter).focus({ preventScroll: true });
+    (replacement ?? (showSelected ? selectedOnly : filter)).focus({ preventScroll: true });
   }
 }
 
@@ -217,7 +268,11 @@ function downloadText(text, type, filename) {
 }
 
 function renderExportPreview() {
-  const items = exportItems();
+  const rows = filtered();
+  const items = exportItems(rows);
+  document.querySelector("#export-count").textContent = selected.size
+    ? selectionLabel(selected, rows)
+    : items.length + (items.length === 1 ? " visible result" : " visible results");
   exportText.value = items.length ? formatSources(items, previewFormat.value) : "";
   downloadExport.disabled = !items.length;
 }
@@ -248,7 +303,7 @@ async function copy(format) {
 
 document.querySelector("#cancel-edit").addEventListener("click", () => editor.close());
 editor.addEventListener("close", () => {
-  if (!editorTrigger?.isConnected) filter.focus({ preventScroll: true });
+  if (!editorTrigger?.isConnected) (showSelected ? selectedOnly : filter).focus({ preventScroll: true });
 });
 editForm.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -291,8 +346,21 @@ undo.addEventListener("click", async () => {
 });
 
 bulkOpen.addEventListener("click", () => {
-  bulkUrls = [...selected];
-  bulkCount.textContent = bulkUrls.length + (bulkUrls.length === 1 ? " source selected" : " sources selected");
+  const rows = filtered();
+  const targets = exportItems(rows);
+  bulkUrls = targets.map((item) => item.url);
+  bulkCount.textContent = selectionLabel(selected, rows);
+  bulkApply.textContent = "Apply to " + bulkUrls.length;
+  document.querySelector("#bulk-review").open = false;
+  document.querySelector("#bulk-items").replaceChildren(...targets.map((source) => {
+    const row = document.createElement("li");
+    row.textContent = source.title;
+    const domain = document.createElement("span");
+    domain.className = "domain";
+    domain.textContent = source.url;
+    row.append(domain);
+    return row;
+  }));
   bulkChange.value = "reading";
   bulkTag.value = "";
   bulkTagLabel.hidden = true;
@@ -331,13 +399,35 @@ document.querySelector("#bulk-form").addEventListener("submit", async (event) =>
   }
 });
 
-selectResults.addEventListener("click", () => {
-  for (const source of filtered()) selected.add(source.url);
-  render();
-  if (selectResults.disabled) clearSelection.focus();
+list.addEventListener("keydown", (event) => {
+  if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "a") {
+    event.preventDefault();
+    if (!selectResults.disabled && !showSelected) {
+      changeResults(true);
+    }
+  }
 });
+
+selectedOnly.addEventListener("click", () => {
+  showSelected = !showSelected;
+  rangeAnchor = undefined;
+  render();
+});
+
+function changeResults(checked) {
+  const rows = filtered();
+  const keepFocus = list.contains(document.activeElement);
+  selectRows(selected, rows, checked);
+  rangeAnchor = undefined;
+  syncSelection(rows);
+  if (!keepFocus) (checked ? deselectResults : selectResults).focus();
+}
+
+selectResults.addEventListener("click", () => changeResults(true));
+deselectResults.addEventListener("click", () => changeResults(false));
 clearSelection.addEventListener("click", () => {
   selected.clear();
+  rangeAnchor = undefined;
   render();
   (selectResults.disabled ? filter : selectResults).focus();
 });
@@ -429,15 +519,20 @@ importPaste.addEventListener("click", async () => {
 
 document.addEventListener("keydown", (event) => {
   if (event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey &&
-      !editor.open && !exportDialog.open && !pasteDialog.open && !bulkDialog.open && !event.target.closest("input, textarea, select")) {
+      !editor.open && !exportDialog.open && !pasteDialog.open && !bulkDialog.open &&
+      !event.target.closest("input:not([type='checkbox']), textarea, select")) {
     event.preventDefault();
+    if (showSelected) {
+      showSelected = false;
+      changeFilters();
+    }
     filter.focus();
   }
 });
 
 resetFilters.addEventListener("click", () => {
   filter.value = tagFilter.value = stageFilter.value = "";
-  render();
+  changeFilters();
   filter.focus();
 });
 
@@ -446,15 +541,19 @@ filter.addEventListener("keydown", (event) => {
     event.preventDefault();
     event.stopPropagation();
     filter.value = "";
-    render();
+    changeFilters();
   }
 });
 
-filter.addEventListener("input", render);
-tagFilter.addEventListener("change", render);
-stageFilter.addEventListener("change", render);
-sort.addEventListener("change", async () => {
+function changeFilters() {
+  rangeAnchor = undefined;
   render();
+}
+filter.addEventListener("input", changeFilters);
+tagFilter.addEventListener("change", changeFilters);
+stageFilter.addEventListener("change", changeFilters);
+sort.addEventListener("change", async () => {
+  changeFilters();
   try {
     await rememberSort(chrome.storage.local, sort.value);
   } catch (error) {
@@ -479,8 +578,14 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes.sources) {
     try {
       sources = readStoredSources(changes.sources.newValue ?? []);
+      const previewingSelection = exportDialog.open && selected.size > 0;
       render();
-      if (exportDialog.open) renderExportPreview();
+      if (previewingSelection && !selected.size) {
+        exportDialog.close();
+        status.textContent = "The selected sources are no longer available.";
+      } else if (exportDialog.open) {
+        renderExportPreview();
+      }
     } catch (error) {
       status.textContent = error.message;
     }

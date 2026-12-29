@@ -21,6 +21,14 @@ python3 scripts/build_site.py dist/site
 
 The website build expects a fresh output directory. For popup or service worker changes, follow the [browser test instructions](README.md#development-and-releases) with a compatible Chrome executable. Use synthetic records and a disposable profile. Keep permissions narrow and explain any changes to the manifest or stored data format.
 
+## Coding conventions
+
+Use two spaces, semicolons and camelCase identifiers in ES modules. Prefer named exports for operations and uppercase constants for shared limits. Keep list transformations independent of Chrome APIs. Route collection writes through the worker. Assign page text with DOM methods and render it as text.
+
+Run `npm run lint`. The [ESLint configuration](eslint.config.mjs) rejects undeclared globals, dynamic code generation, HTML insertion and unused suppressions. Reviewers check naming, module boundaries, keyboard behavior and permissions separately.
+
+Use [EditorConfig](.editorconfig) for file defaults. Run `python3 scripts/check_docs.py` to check local documentation links.
+
 ## Tests for changes
 
 Every major feature must include automated tests in the same pull request. Cover the normal workflow and a meaningful failure or boundary case. For example, a bulk edit test can verify that selected records change together and an invalid edit leaves storage untouched. See [the worker tests](tests/worker.test.mjs). For a bug fix, add a regression test when practical and explain what failed before the fix.

@@ -7,6 +7,8 @@ clear the filter and copy the full list of URLs first.
 
 ## Unreleased
 
+[Build and review selections](docs/selection.md) across filters, select ranges with Shift and inspect the scope of a bulk edit or export. These selection controls require no additional browser permissions or storage migration.
+
 When a long title is shortened to 300 characters, a space at the cutoff is now trimmed immediately. This keeps the title consistent when it is exported and restored. Existing backups remain compatible.
 
 ## [0.5.0](https://github.com/FrankOnXY/source-clipper/releases/tag/v0.5.0) · Edit a selection

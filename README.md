@@ -3,6 +3,7 @@
 # Source Clipper
 
 [![CI](https://github.com/FrankOnXY/source-clipper/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/FrankOnXY/source-clipper/actions/workflows/ci.yml)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/19008/badge)](https://www.bestpractices.dev/en/projects/19008/passing)
 [![Latest release](https://img.shields.io/github/v/release/FrankOnXY/source-clipper)](https://github.com/FrankOnXY/source-clipper/releases/latest)
 [![Chrome Manifest V3](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4)](https://developer.chrome.com/docs/extensions/)
 [![MIT license](https://img.shields.io/github/license/FrankOnXY/source-clipper)](LICENSE)
@@ -10,6 +11,8 @@
 [Project website](https://frankonxy.github.io/source-clipper/) · [简体中文](README.zh-CN.md) · [Releases](https://github.com/FrankOnXY/source-clipper/releases) · [Issue tracker](https://github.com/FrankOnXY/source-clipper/issues)
 
 [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Release notes](CHANGELOG.md) · [Quality checks](docs/quality-checks.md)
+
+[Architecture](docs/architecture.md) · [Security evidence](docs/assurance.md) · [Upgrade guide](docs/upgrade.md) · [Maintenance](docs/maintenance.md) · [Roadmap](docs/roadmap.md)
 
 Source Clipper is a Chrome extension for collecting and exporting source links while researching an article, report, or post. Save web sources on demand, annotate and prioritize them as you read, and export them as Markdown citations, plain URLs, CSV or TSV. The collection stays in the browser profile.
 
@@ -35,6 +38,14 @@ For a source checkout, select `extension/` in step 3. To update an unpacked inst
 5. **Remove** deletes a source. **Undo removal** can recover the latest removal while the popup remains open.
 
 Use **Edit selected** to change reading status, pin or unpin entries, or add a tag. The dialog shows the selection size. A selection can include sources hidden by the current filters.
+
+## Work across filters (development version)
+
+Load `extension/` from the current checkout to try these controls. The 0.5.0 ZIP predates them.
+
+1. Filter by a tag and choose **Select results**. Switch tags and select additional sources.
+2. Turn on **Selected only** to review the full selection. Turn it off to restore the previous filters.
+3. Check the export with **Preview** or review the targets in **Edit selected**. See [selection and bulk editing](docs/selection.md).
 
 ## Import a reading list
 

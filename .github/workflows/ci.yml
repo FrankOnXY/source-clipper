@@ -84,8 +84,10 @@ jobs:
           npm test
       - name: Build and verify the install ZIP
         run: |
+          python3 -m unittest discover -s scripts -p test_check_package.py -v
           python3 scripts/package.py
           unzip -t dist/*.zip
+          python3 scripts/check_package.py dist/*.zip
           python3 scripts/package.py --output "$RUNNER_TEMP/source-clipper-rebuilt.zip"
           cmp dist/*.zip "$RUNNER_TEMP/source-clipper-rebuilt.zip"
           unzip -q dist/*.zip -d "$RUNNER_TEMP/unpacked-extension"

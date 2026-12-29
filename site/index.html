@@ -8,13 +8,15 @@
   <link rel="alternate" hreflang="zh-CN" href="zh.html">
   <link rel="stylesheet" href="style.css">
   <title>Source Clipper · Web research for Chrome</title>
+  <script type="module" src="preview.mjs"></script>
 </head>
 <body>
+  <a class="skip" href="#main">Skip to content</a>
   <header class="shell">
     <a class="brand" href="./"><img src="icon.png" width="32" height="32" alt="">Source Clipper</a>
-    <nav aria-label="Navigation"><a href="#install">Install</a><a href="https://github.com/FrankOnXY/source-clipper">GitHub</a><a href="zh.html" lang="zh-CN">简体中文</a></nav>
+    <nav aria-label="Navigation"><a href="#preview">Try it</a><a href="#install">Install</a><a href="https://github.com/FrankOnXY/source-clipper">GitHub</a><a href="zh.html" lang="zh-CN">简体中文</a></nav>
   </header>
-  <main class="shell">
+  <main class="shell" id="main" tabindex="-1">
     <section class="hero">
       <div>
         <h1>Keep track of the sources you cite.</h1>
@@ -28,6 +30,24 @@
       <article><h2>Organize</h2><p>Edit titles, add tags and notes, and search the collection. Track reading progress, pin priority sources and sort by domain, title or collection order. Apply reading status, pins or tags to a selection.</p></article>
       <article><h2>Export</h2><p>Preview, copy or download Markdown, plain URLs, CSV and TSV. Paste links or Markdown citations to start a collection. Export a full JSON backup to move the collection between profiles.</p></article>
     </section>
+    <section class="details" id="preview" aria-labelledby="preview-title">
+      <div>
+        <h2 id="preview-title">Try an export</h2>
+        <p>See how a sample link with a tracking parameter becomes a citation, a clean URL or a spreadsheet row. This demo runs on this page and has no access to your collection.</p>
+        <p class="sample">Sample source<br><code data-source>https://example.org/notes?id=42&amp;utm_source=demo</code></p>
+      </div>
+      <div class="export-demo">
+        <label hidden>Export format
+          <select data-format>
+            <option value="markdown">Markdown</option>
+            <option value="urls">URLs</option>
+            <option value="csv">CSV</option>
+            <option value="tsv">TSV</option>
+          </select>
+        </label>
+        <pre aria-live="polite" tabindex="0" data-output>- [Field notes](&lt;https://example.org/notes?id=42&gt;)</pre>
+      </div>
+    </section>
     <section class="details" id="install">
       <div><h2>Install in desktop Chrome</h2>
         <ol><li>Download the ZIP from GitHub Releases and extract it.</li><li>Open <code>chrome://extensions</code> and enable Developer mode.</li><li>Choose <strong>Load unpacked</strong> and select the folder with <code>manifest.json</code>.</li></ol>
@@ -39,6 +59,8 @@
     <a href="https://github.com/FrankOnXY/source-clipper/blob/main/CONTRIBUTING.md">Contribute</a>
     <a href="https://github.com/FrankOnXY/source-clipper/blob/main/SECURITY.md">Report a vulnerability</a>
     <a href="https://github.com/FrankOnXY/source-clipper/blob/main/CHANGELOG.md">Release notes</a>
+    <a href="https://github.com/FrankOnXY/source-clipper/blob/main/docs/upgrade.md">Upgrade guide</a>
+    <a href="https://www.bestpractices.dev/en/projects/19008/passing">OpenSSF Best Practices</a>
   </footer>
 </body>
 </html>

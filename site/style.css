@@ -38,3 +38,19 @@ footer { border-top: 1px solid var(--line); }
   .hero, .workflow, .details { grid-template-columns: minmax(0, 1fr); padding: 32px 0; }
   nav { gap: 12px; }
 }
+
+.skip { position: absolute; top: 8px; left: 12px; padding: 8px 14px; background: white; color: #142f38; z-index: 2; }
+.skip:not(:focus) { clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; padding: 0; }
+
+.details .sample { margin-top: 16px; font-size: .9rem; overflow-wrap: anywhere; }
+.export-demo { min-width: 0; border: 1px solid var(--line); border-radius: 13px; background: #fff; padding: 18px; }
+.export-demo label:not([hidden]) { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 600; }
+.export-demo select { font: inherit; padding: 5px 10px; border: 1px solid var(--line); color: var(--action); background: #eff5f4; border-radius: 6px; }
+.export-demo pre { margin: 15px 0 0; font: .86rem/1.6 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 3; }
+.export-demo :focus-visible { outline: 3px solid #126dbf; outline-offset: 4px; }
+@media (prefers-color-scheme: dark) {
+  :root { color-scheme: dark; color: #ecfaf7; background: #0f2423; --muted: #b3d0ca; --action: #84e4d1; --line: #456360; }
+  .primary { color: #0f2423; }
+  .export-demo, .export-demo select { background: #163331; }
+  .export-demo :focus-visible, a:focus-visible { outline-color: #87c7ff; }
+}

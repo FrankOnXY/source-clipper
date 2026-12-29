@@ -63,3 +63,15 @@ checks, tests and the packaged browser test. It also compares two independent
 builds byte for byte. A release requires both jobs to succeed and the tag to
 match the manifest version. The publishing job verifies the archive checksum
 again before upload.
+
+## Install archive review
+
+From a checkout with a fresh output path, run
+
+```sh
+python3 scripts/package.py --output candidate.zip
+python3 scripts/check_package.py candidate.zip
+python3 scripts/check_docs.py
+```
+
+The archive must contain exactly the reviewed extension files and license, with the same bytes as the checkout. The check also reviews the declared access in the packaged manifest. Review [the inventory](../scripts/check_package.py) when adding a runtime file. The documentation check resolves local Markdown links offline.
