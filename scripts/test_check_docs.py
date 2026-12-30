@@ -283,6 +283,22 @@ class DocumentationLinks(unittest.TestCase):
             ],
         )
 
+    def test_only_paired_unescaped_brackets_can_introduce_a_link_title(self):
+        self.readme.write_text(
+            '\\[example](absent.md "[real](missing.md)")\n'
+            '\\\\[example](README.md "[ignored](absent.md)")\n'
+            '](absent.md "[real](other.md)")\n'
+            '[a [nested] label](README.md "[ignored](absent.md)")\n'
+            '[a \\] literal](README.md "[ignored](absent.md)")\n'
+            '`[`](absent.md "[real](last.md)")\n',
+            encoding="utf-8",
+        )
+        self.assertEqual(check(self.root), [
+            "README.md:1: missing file or directory: missing.md",
+            "README.md:3: missing file or directory: other.md",
+            "README.md:6: missing file or directory: last.md",
+        ])
+
     def test_link_text_in_an_active_code_span_does_not_hide_its_close(self):
         self.readme.write_text(
             '`[example](README.md "`") [real](missing.md) `more`\n'

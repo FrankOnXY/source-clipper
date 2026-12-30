@@ -62,7 +62,7 @@ Checking a list does not open the links or change the collection.
 
 1. Select **Check links** or press **Ctrl+Enter** (**⌘+Enter** on macOS). Each row shows the cleaned URL or an error. **Already saved** marks a URL in your collection. **Repeat of line** points to the first new entry with the same cleaned URL.
 2. Select **First error** or a line number to highlight the original text. Correct or remove all invalid lines, then check again. Editing the text or changing the saved collection clears the review.
-3. Choose the new entries to keep. Press **Space** on a checkbox to toggle it. If storage is nearly full, use **Select first** to fit the remaining slots or choose individual links. Rechecking unchanged text keeps your selection.
+3. Choose the new entries to keep. Press **Space** on a checkbox to toggle it. If storage is nearly full, use **Select first** to fit the remaining slots or choose individual links. Rechecking keeps your selection only while both the text and the saved collection stay unchanged.
 4. Select **Import links** to save the checked entries in their original order. Existing notes and titles stay intact. Press **Esc** before importing to discard the review.
 
 ## Back up or move a collection

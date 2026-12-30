@@ -2,6 +2,7 @@
 
 import re
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -15,9 +16,9 @@ INLINE_CODE = re.compile(r"(?<![`\\])(?:\\\\)*(`+)(?!`)(.*?)(?<!`)\1(?!`)", re.D
 # Escaped brackets are literal label content. Unescaped ones delimit the label.
 LABEL_CHAR = r"(?:\\[^\n]|[^\[\]\\])"
 REFERENCE = re.compile(rf"\[({LABEL_CHAR}+)\]\[({LABEL_CHAR}*)\]")
-LINK_START = re.compile(rf"\]\(|^ {{0,3}}\[({LABEL_CHAR}+)\]:", re.MULTILINE)
+LINK_START = re.compile(rf"\]\(|^ {{0,3}}\[(?P<label>{LABEL_CHAR}+)\]:", re.MULTILINE)
 INLINE_TOKEN = re.compile(
-    rf"{INLINE_CODE.pattern}|{LINK_START.pattern}", re.DOTALL | re.MULTILINE
+    rf"{INLINE_CODE.pattern}|{LINK_START.pattern}|\\[\\\[\]]|[\[\]]", re.DOTALL | re.MULTILINE
 )
 INLINE_END = re.compile(r"\s*\)")
 REFERENCE_END = re.compile(r"[ \t]*(?:\n|$)")
@@ -58,41 +59,55 @@ def reference_key(label: str) -> str:
     return " ".join(label.split()).casefold()
 
 
+def inline_links(text: str) -> Iterator[tuple[re.Match[str], str, int, int]]:
+    """Find destinations and optional titles outside code, respecting escaped labels."""
+    depth = position = 0
+    while token := INLINE_TOKEN.search(text, position):
+        position = token.end()
+        if token[1] or token[0].startswith("\\"):
+            continue
+        if token[0] == "[":
+            depth += 1
+            continue
+        if token[0] in ("]", "]("):
+            if not depth:
+                continue
+            depth -= 1
+            if token[0] == "]":
+                continue
+        raw, end = destination(text, position)
+        title = LINK_TITLE.match(text, end)
+        terminator = INLINE_END if token[0] == "](" else REFERENCE_END
+        if title and terminator.match(text, title.end()):
+            position = title.end()
+        elif terminator.match(text, end):
+            position = end
+        else:
+            continue
+        yield token, raw, end, position
+
+
 def hide_link_titles(text: str) -> str:
     """Keep literal backticks inside link titles from opening code spans."""
     parts = []
     cursor = 0
-    # The first opening delimiter wins. Skip a complete code span, or skip
-    # a valid link title before backticks inside it can start a code span.
-    position = 0
-    while token := INLINE_TOKEN.search(text, position):
-        position = token.end()
-        if token[1]:
-            continue
-        _, end = destination(text, position)
-        title = LINK_TITLE.match(text, end)
-        terminator = INLINE_END if token[0] == "](" else REFERENCE_END
-        if title and terminator.match(text, title.end()):
+    for _, _, end, stop in inline_links(text):
+        if stop > end:
             parts.append(text[cursor:end])
-            parts.append(" " + "\n" * title[0].count("\n"))
-            cursor = position = title.end()
+            parts.append(" " + "\n" * text.count("\n", end, stop))
+            cursor = stop
     return "".join(parts) + text[cursor:]
 
 
 def paragraph_links(
     lines: list[str], first: int, references: set[str]
 ) -> list[tuple[int, str]]:
-    # Preserve line numbers when hiding examples that span multiple lines.
-    text = INLINE_CODE.sub(
-        lambda match: " " + "\n" * match[0].count("\n"),
-        hide_link_titles("\n".join(lines)),
-    )
+    text = "\n".join(lines)
     links = []
-    for match in LINK_START.finditer(text):
-        raw, end = destination(text, match.end())
-        # An empty angle-bracket destination defines a link to this page.
-        if match[1] and (raw or text[match.end() : end].strip() == "<>"):
-            references.add(reference_key(match[1]))
+    for match, raw, end, _ in inline_links(text):
+        label = match["label"]
+        if label and (raw or text[match.end() : end].strip() == "<>"):
+            references.add(reference_key(label))
         if raw:
             links.append((first + text.count("\n", 0, match.start()), raw))
     return links
