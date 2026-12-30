@@ -88,9 +88,15 @@ The 0.6.0 review run with Node 22 and Chrome 159 covered **727 of 790
 statements (92.02%)** across all ten extension scripts, including 433 of
 481 popup statements (90.02%). The Chrome test removes the last matching
 tag during selection review and verifies that the restored filter stays
-active until the user clears it. PR and main runs retain the CI artifact for seven days. Tag runs
-skip the upload. For a tag or an expired report, check out the revision and
-run the statement check above to regenerate the local report.
+active until the user clears it. PR and main runs retain the CI artifact for
+seven days. Tag runs skip the upload.
+
+To regenerate a historical report, start with a fresh checkout of the exact
+tag or commit. Run `unset CLIPPER_EXTENSION_PATH` to clear any path left by a
+previous test, then run `npm ci --ignore-scripts` in that checkout. Follow
+[Testing the packaged extension](#testing-the-packaged-extension) to rebuild
+and extract the ZIP, set the path to that fresh copy and run both tests.
+Reusing a previous extraction can measure a different revision.
 
 ## Continuous integration
 
