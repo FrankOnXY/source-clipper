@@ -146,9 +146,19 @@
     <form id="paste-form">
       <h2 id="paste-title">Import pasted links</h2>
       <label>One URL or Markdown citation per line
-        <textarea id="paste-text" required rows="7" spellcheck="false"></textarea>
+        <textarea id="paste-text" required rows="3" wrap="off" spellcheck="false"
+          aria-keyshortcuts="Control+Enter Meta+Enter" aria-describedby="paste-hint"></textarea>
       </label>
+      <span id="paste-hint">Use Ctrl or ⌘ + Enter to check links.</span>
       <p id="paste-preview" role="status"></p>
+      <div id="paste-review" hidden>
+        <div class="paste-controls">
+          <button id="paste-errors" type="button">First error</button>
+          <button id="paste-all" type="button">Select all</button>
+          <button id="paste-none" type="button">Clear selection</button>
+        </div>
+        <ul id="paste-items" aria-label="Link review"></ul>
+      </div>
       <div class="dialog-actions">
         <button id="cancel-paste" type="button">Cancel</button>
         <button id="check-paste" type="submit">Check links</button>

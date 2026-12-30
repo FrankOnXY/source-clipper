@@ -1,6 +1,6 @@
 import { parseBackup } from "./backup.mjs";
 import { editSelection } from "./bulk.mjs";
-import { parseLinkList, planMerge } from "./import-list.mjs";
+import { parseLinkList, planMerge, planReviewedImport, reviewLinkList } from "./import-list.mjs";
 import { normalizeSource, SOURCE_LIMIT } from "./sources.mjs";
 
 import { normalizeRecord, readStoredSources } from "./records.mjs";
@@ -64,6 +64,16 @@ export async function handleSourcesRequest(message, storage) {
       const next = sources.toSpliced(index, 0, restored);
       await storage.set({ [STORE_KEY]: next });
       return { sources: next, restored: true };
+    }
+    case "review-links":
+      return reviewLinkList(sources, message.text);
+    case "import-reviewed-links": {
+      const { added, skipped, omitted } = planReviewedImport(sources, message);
+      const savedAt = new Date().toISOString();
+      const records = added.map((source) => normalizeRecord({ ...source, savedAt }));
+      const next = [...records, ...sources];
+      await storage.set({ [STORE_KEY]: next });
+      return { sources: next, added: records.length, skipped, omitted };
     }
     case "preview-links": {
       const { added, skipped } = planMerge(sources, parseLinkList(message.text));
