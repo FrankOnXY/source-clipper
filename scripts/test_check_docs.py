@@ -268,6 +268,16 @@ class DocumentationLinks(unittest.TestCase):
         )
         self.assertEqual(check(self.root), [])
 
+    def test_literal_backslash_at_a_label_line_break(self):
+        self.readme.write_text(
+            '[foo\\\nbar]: missing.md\n'
+            '[one]() [two](README.md "`[example](absent.md)")\n',
+            encoding="utf-8",
+        )
+        self.assertEqual(
+            check(self.root), ["README.md:1: missing file or directory: missing.md"]
+        )
+
     def test_only_a_valid_link_can_hide_a_title(self):
         self.readme.write_text(
             '[not a link](README.md "[real](missing.md)" extra)\n'

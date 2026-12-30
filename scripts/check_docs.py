@@ -14,7 +14,7 @@ HEADING = re.compile(r"^ {0,3}#{1,6}\s+(.+)")
 # An even run of preceding backslashes leaves the opening backtick unescaped.
 INLINE_CODE = re.compile(r"(?<![`\\])(?:\\\\)*(`+)(?!`)(.*?)(?<!`)\1(?!`)", re.DOTALL)
 # Escaped brackets are literal label content. Unescaped ones delimit the label.
-LABEL_CHAR = r"(?:\\[^\n]|[^\[\]\\])"
+LABEL_CHAR = r"(?:\\[\s\S]|[^\[\]\\])"
 REFERENCE = re.compile(rf"\[({LABEL_CHAR}+)\]\[({LABEL_CHAR}*)\]")
 LINK_START = re.compile(rf"\]\(|^ {{0,3}}\[(?P<label>{LABEL_CHAR}+)\]:", re.MULTILINE)
 INLINE_TOKEN = re.compile(
