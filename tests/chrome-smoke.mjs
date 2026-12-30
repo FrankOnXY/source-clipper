@@ -110,11 +110,18 @@ try {
   }]), "utf8");
   await popup.click(".backup-menu summary");
   const input = await popup.$("#backup-file");
+  await checkBackupReview(popup, input, scratch);
   await input.uploadFile(importPath);
+  await popup.waitForSelector("#backup-dialog[open] #backup-apply:enabled");
+  await popup.click("#backup-apply");
   await popup.waitForFunction(() => document.querySelector("#status").textContent.includes("Imported 1"));
   assert.equal(await popup.$eval("#sources a", (node) => node.textContent), "Restored article");
   await input.uploadFile(importPath);
-  await popup.waitForFunction(() => document.querySelector("#status").textContent.includes("skipped 1"));
+  await popup.waitForSelector("#backup-dialog[open] #backup-items .kept");
+  assert.match(await popup.$eval("#backup-summary", (node) => node.textContent), /1 skipped/u);
+  assert.equal(await popup.$eval("#backup-apply", (button) => button.disabled), true);
+  await popup.keyboard.press("Escape");
+  await popup.waitForSelector("#backup-dialog:not([open])");
   const session = await popup.createCDPSession();
   const downloads = join(scratch, "downloads");
   await session.send("Page.setDownloadBehavior", { behavior: "allow", downloadPath: downloads });
@@ -158,7 +165,7 @@ try {
   assert.match(await popup.$eval("#status", (node) => node.textContent), /left out 1/u);
   await popup.click('[data-action="remove"]');
   await popup.waitForFunction(() => document.querySelectorAll("#sources li").length === 0);
-  await checkPasteCapacity(popup);
+  await checkPasteCapacity(popup, input, scratch);
   await popup.click(".backup-menu summary");
   await checkSelection(popup);
   if (process.env.CLIPPER_COVERAGE_DIR) {
@@ -207,7 +214,7 @@ try {
     await popup.screenshot({ path: process.env.CLIPPER_SCREENSHOT });
   }
   console.log("Chrome " + await browser.version());
-  console.log("Toolbar capture, deduplication, search, editing, tag filter, Shift+click and Shift+Space ranges, hidden selections, paused tag restoration, bulk review, preview invalidation, bulk tag editing, CSV preview, clipboard, undo, JSON merge, backup download, pasted link review, keyboard correction, stale review invalidation, and partial import passed.");
+  console.log("Toolbar capture, deduplication, search, editing, tag filter, Shift+click and Shift+Space ranges, hidden selections, paused tag restoration, bulk review, preview invalidation, bulk tag editing, CSV preview, clipboard, undo, JSON review, selective combination, stale preview, merge undo, backup download, pasted link review, keyboard correction, stale review invalidation, and partial import passed.");
 } finally {
   await browser?.close();
   await new Promise((resolve) => { server.close(resolve); });
@@ -377,11 +384,23 @@ async function checkPastedLinks(popup, saved) {
   assert.equal((await popup.$$("#sources li")).length, 1);
 }
 
-async function checkPasteCapacity(popup) {
+async function checkPasteCapacity(popup, input, scratch) {
   await popup.evaluate(() => chrome.storage.local.set({
     sources: Array.from({ length: 499 }, (_, i) => ({ url: "https://example.org/saved/" + i })),
   }));
   await popup.waitForFunction(() => document.querySelectorAll("#sources li").length === 499);
+  const file = join(scratch, "two-new.json");
+  await writeFile(file, exportBackup([
+    { url: "https://example.org/one", title: "One" }, { url: "https://example.org/two", title: "Two" },
+  ]));
+  await input.uploadFile(file);
+  await popup.waitForSelector("#backup-dialog[open] .new");
+  assert.equal(await popup.$eval("#backup-apply", (button) => button.disabled), true);
+  await popup.click("#backup-new");
+  assert.deepEqual(await popup.$$eval("#backup-items input:checked", (boxes) => boxes.map((box) => box.value)), ["1"]);
+  assert.equal(await popup.$eval("#backup-apply", (button) => button.disabled), false);
+  await popup.click("#backup-cancel");
+  await popup.waitForSelector("#backup-dialog:not([open])");
   await popup.click("#paste-links");
   await popup.waitForSelector("#paste-dialog[open]");
   await popup.keyboard.sendCharacter("https://example.org/fit\nhttps://example.org/overflow");
@@ -398,4 +417,74 @@ async function checkPasteCapacity(popup) {
   assert.equal(result.some((source) => source.url.endsWith("/overflow")), false);
   await popup.evaluate(() => chrome.storage.local.set({ sources: [] }));
   await popup.waitForFunction(() => document.querySelectorAll("#sources li").length === 0);
+}
+
+async function checkBackupReview(popup, input, scratch) {
+  const path = join(scratch, "backup-review.json");
+  const source = {
+    url: "https://example.org/research", title: "Research handbook",
+    note: "Check chapter 2.", tags: ["Sources"], stage: "reading", savedAt: null,
+  };
+  const read = () => popup.evaluate(async () => (await chrome.storage.local.get("sources")).sources);
+  await popup.evaluate((item) => chrome.storage.local.set({ sources: [item] }), source);
+  await popup.waitForSelector("#sources a");
+  await writeFile(path, exportBackup([source, { url: "not a url", title: "Bad record" }]));
+  await input.uploadFile(path);
+  await popup.waitForFunction(() => document.querySelector("#status").textContent.includes("source 2 is invalid"));
+  assert.deepEqual(await read(), [source]);
+  await writeFile(path, exportBackup([
+    { ...source, title: "Handbook", tags: ["Books"], note: "Add the index.", stage: "done", pinned: true },
+    { url: "https://example.org/glossary", title: "Glossary" },
+    { url: "https://example.org/glossary?utm_medium=archive", title: "Glossary copy" },
+    { url: "https://example.org/skip", title: "Leave out" },
+  ]));
+  await input.uploadFile(path);
+  await popup.waitForSelector("#backup-dialog[open] .combine input");
+  assert.deepEqual(await read(), [source]);
+  assert.deepEqual(await popup.$$eval("#backup-items li", (rows) => rows.map((row) => row.className)),
+    ["combine", "new", "repeat", "new"]);
+  assert.equal(await popup.$eval("#backup-items .combine input", (box) => box.checked), false);
+  await popup.click("#backup-clear");
+  assert.equal(await popup.$eval("#backup-apply", (button) => button.disabled), true);
+  await popup.click("#backup-new");
+  await popup.click('#backup-items input[value="4"]');
+  await popup.focus("#backup-items .combine input");
+  await popup.keyboard.press("Space");
+  assert.match(await popup.$eval("#backup-summary", (node) => node.textContent), /1 new · 1 to combine · 2 skipped/u);
+  if (process.env.CLIPPER_BACKUP_SCREENSHOT) {
+    await popup.screenshot({ path: process.env.CLIPPER_BACKUP_SCREENSHOT });
+  }
+  await popup.click("#backup-items .combine summary");
+  await popup.waitForSelector("#backup-items .combine dd");
+  assert.match(await popup.$eval("#backup-items .combine dl", (node) => node.textContent),
+    /Result · Check chapter 2\.\n\nAdd the index\./u);
+  assert.ok(await popup.$eval("#backup-apply", (button) => button.getBoundingClientRect().bottom <= innerHeight));
+  if (process.env.CLIPPER_COMPARE_SCREENSHOT) {
+    await popup.$eval("#backup-items .combine dt:nth-of-type(2)", (node) => node.scrollIntoView({ block: "center" }));
+    await popup.screenshot({ path: process.env.CLIPPER_COMPARE_SCREENSHOT });
+  }
+  await popup.click("#backup-apply");
+  await popup.waitForSelector("#undo-backup:not([hidden])");
+  const merged = await read();
+  assert.deepEqual(merged.map((item) => item.title), ["Glossary", source.title]);
+  assert.deepEqual(merged[1].tags, ["Sources", "Books"]);
+  assert.equal(merged[1].note, "Check chapter 2.\n\nAdd the index.");
+  assert.equal(merged[1].stage, "done");
+  assert.equal(merged[1].pinned, true);
+  await popup.click("#undo-backup");
+  await popup.waitForFunction(() => document.querySelector("#status").textContent === "Backup merge undone.");
+  assert.deepEqual(await read(), [source]);
+
+  await input.uploadFile(path);
+  await popup.waitForSelector("#backup-dialog[open] .combine input");
+  await popup.evaluate((url) => chrome.runtime.sendMessage({ type: "update", url, note: "Newer note" }), source.url);
+  await popup.waitForSelector("#backup-refresh:not([hidden])");
+  assert.equal(await popup.$eval("#backup-apply", (button) => button.disabled), true);
+  await popup.click("#backup-refresh");
+  await popup.waitForSelector("#backup-dialog[open] #backup-apply:enabled");
+  await popup.click("#backup-apply");
+  await popup.waitForSelector("#undo-backup:not([hidden])");
+  assert.equal((await read()).at(-1).note, "Newer note");
+  await popup.evaluate(() => chrome.storage.local.set({ sources: [] }));
+  await popup.waitForSelector("#undo-backup[hidden]");
 }

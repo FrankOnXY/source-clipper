@@ -18,12 +18,13 @@ LABEL_CHAR = r"(?:\\[\s\S]|[^\[\]\\])"
 REFERENCE = re.compile(rf"\[({LABEL_CHAR}+)\]\[({LABEL_CHAR}*)\]")
 LINK_START = re.compile(rf"\]\(|^ {{0,3}}\[(?P<label>{LABEL_CHAR}+)\]:", re.MULTILINE)
 INLINE_TOKEN = re.compile(
-    rf"{INLINE_CODE.pattern}|{LINK_START.pattern}|\\[\\\[\]]|[\[\]]", re.DOTALL | re.MULTILINE
+    rf"{INLINE_CODE.pattern}|{LINK_START.pattern}|\\[!\\\[\]]|!?\[|\]", re.DOTALL | re.MULTILINE
 )
 INLINE_END = re.compile(r"\s*\)")
 REFERENCE_END = re.compile(r"[ \t]*(?:\n|$)")
 LINK_TITLE = re.compile(
-    r"""\s+(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^()\\])*\))"""
+    r"""\s+(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^()\\])*\))""",
+    re.DOTALL,
 )
 EMPHASIS = re.compile(r"(?<![\w\\])(_{1,3})(?![_\s])(.+?)(?<![_\s])\1(?!\w)")
 
@@ -61,19 +62,25 @@ def reference_key(label: str) -> str:
 
 def inline_links(text: str) -> Iterator[tuple[re.Match[str], str, int, int]]:
     """Find destinations and optional titles outside code, respecting escaped labels."""
-    depth = position = 0
+    # Links cannot contain links. An image can appear on either side of a
+    # nesting boundary. Remember the most recent accepted link instead of
+    # rescanning the entire stack each time a label closes.
+    openers = []
+    position = 0
+    last_link = -1
     while token := INLINE_TOKEN.search(text, position):
         position = token.end()
         if token[1] or token[0].startswith("\\"):
             continue
-        if token[0] == "[":
-            depth += 1
+        if token[0] in ("[", "!["):
+            openers.append((token.start(), token[0] == "!["))
             continue
+        image = False
         if token[0] in ("]", "]("):
-            if not depth:
+            if not openers:
                 continue
-            depth -= 1
-            if token[0] == "]":
+            start, image = openers.pop()
+            if token[0] == "]" or (not image and start < last_link):
                 continue
         raw, end = destination(text, position)
         title = LINK_TITLE.match(text, end)
@@ -84,6 +91,8 @@ def inline_links(text: str) -> Iterator[tuple[re.Match[str], str, int, int]]:
             position = end
         else:
             continue
+        if token[0] == "](" and not image:
+            last_link = token.start()
         yield token, raw, end, position
 
 

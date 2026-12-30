@@ -1,4 +1,5 @@
-import { exportBackup, MAX_BACKUP_BYTES } from "./backup.mjs";
+import { exportBackup } from "./backup.mjs";
+import { setupBackupReview } from "./backup-dialog.mjs";
 import { exportSources, listTags, searchSources, sortSources } from "./search.mjs";
 import { selectRange, selectRows, selectionCounts, selectionLabel } from "./selection.mjs";
 import { readSort, rememberSort } from "./preferences.mjs";
@@ -9,8 +10,6 @@ const page = document.querySelector("#page");
 const save = document.querySelector("#save");
 const status = document.querySelector("#status");
 const undo = document.querySelector("#undo");
-const backupFile = document.querySelector("#backup-file");
-const backupImport = document.querySelector("#backup-import");
 const list = document.querySelector("#sources");
 const downloadExport = document.querySelector("#download-export");
 const bulkOpen = document.querySelector("#edit-selection");
@@ -459,23 +458,9 @@ document.querySelector("#backup-download").addEventListener("click", async (even
   }
 });
 
-backupImport.addEventListener("click", () => backupFile.click());
-backupFile.addEventListener("change", async () => {
-  const [file] = backupFile.files;
-  if (!file) return;
-  backupImport.disabled = true;
-  try {
-    if (file.size > MAX_BACKUP_BYTES) throw new Error("Backup files can be at most 16 MiB.");
-    const result = await request({ type: "import", text: await file.text() });
-    sources = result.sources;
-    render();
-    status.textContent = "Imported " + result.added + " · skipped " + result.skipped + " duplicates.";
-  } catch (error) {
-    status.textContent = error.message;
-  } finally {
-    backupFile.value = "";
-    backupImport.disabled = false;
-  }
+const backupChanged = setupBackupReview(request, (updated) => {
+  sources = updated;
+  render();
 });
 
 function clearReview(message = "") {
@@ -636,7 +621,7 @@ importPaste.addEventListener("click", async () => {
 
 document.addEventListener("keydown", (event) => {
   if (event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey &&
-      !editor.open && !exportDialog.open && !pasteDialog.open && !bulkDialog.open &&
+      !document.querySelector("dialog[open]") &&
       !event.target.closest("input:not([type='checkbox']), textarea, select")) {
     event.preventDefault();
     if (showSelected) {
@@ -705,6 +690,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
     }
     try {
       sources = readStoredSources(changes.sources.newValue ?? []);
+      backupChanged(sources);
       const previewingSelection = exportDialog.open && selected.size > 0;
       render();
       if (previewingSelection && !selected.size) {

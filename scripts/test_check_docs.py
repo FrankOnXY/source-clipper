@@ -278,6 +278,32 @@ class DocumentationLinks(unittest.TestCase):
             check(self.root), ["README.md:1: missing file or directory: missing.md"]
         )
 
+    def test_a_backslash_before_a_title_line_break_keeps_the_link(self):
+        self.readme.write_text(
+            '[link](missing.md "foo\\\nbar")\n'
+            "[link](README.md 'foo\\\n[ignored](absent.md)')\n"
+            "[link](other.md (foo\\\nbar))\n", encoding="utf-8",
+        )
+        self.assertEqual(check(self.root), [
+            "README.md:1: missing file or directory: missing.md",
+            "README.md:5: missing file or directory: other.md",
+        ])
+
+    def test_nested_link_disables_outer_link_but_preserves_image_labels(self):
+        self.readme.write_text(
+            "[outer [inner](README.md)](https://example.org/[real](missing.md))\n"
+            "[![icon](README.md)](other.md)\n"
+            "![caption [link](README.md)](picture.png)\n"
+            "[start [middle [end](README.md)](https://example.org)](absent.md)\n"
+            "\\![text [link](README.md)](ignored.md)\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(check(self.root), [
+            "README.md:1: missing file or directory: missing.md",
+            "README.md:2: missing file or directory: other.md",
+            "README.md:3: missing file or directory: picture.png",
+        ])
+
     def test_only_a_valid_link_can_hide_a_title(self):
         self.readme.write_text(
             '[not a link](README.md "[real](missing.md)" extra)\n'

@@ -75,3 +75,22 @@ from the parsed text in input order and issues one storage update. The
 [worker tests](../tests/worker.test.mjs) cover malformed selections,
 concurrent collection changes and preservation of existing notes. See
 [Chrome smoke tests](../tests/chrome-smoke.mjs) for the popup workflow.
+
+## JSON backup review in development builds
+
+The [backup dialog](../extension/backup-dialog.mjs) checks the local file
+against a snapshot from the worker. It displays normalized records and
+keeps matched URLs unselected until explicitly chosen. Within a file, the
+first occurrence of a normalized URL owns the candidate. Later occurrences
+can be compared with it. Combinations preserve local titles and timestamps,
+deduplicate tags, append notes separated by a blank line and keep the
+furthest reading stage and either pin. An incoming note already present as
+a complete block is skipped.
+
+The worker [recomputes the selection](../extension/backup.mjs) from the
+file, the original records and the selected entry numbers. A changed
+collection, invalid file or invalid selection stops the operation before
+its single storage write. The popup retains the latest merge plan in memory
+for undo. The worker replays the plan and compares the result with current
+storage before restoring the original records in order. Closing the popup
+discards the plan. No undo history is written to storage.
