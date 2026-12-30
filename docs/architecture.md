@@ -59,3 +59,19 @@ A downloaded backup is a separate copy of private data. See the
 ## Changes in 0.6.0
 
 The [selection module](../extension/selection.mjs) works on a set of URLs owned by the popup. The popup can suspend filters for review without changing saved records. Closing it discards the selection. The worker still validates each requested edit. See [selection controls](selection.md) for examples.
+
+## Pasted link review in development builds
+
+The service worker classifies each nonblank, noncomment line by normalized
+URL. Saved entries take precedence. Among new entries, the first occurrence
+supplies the title. The popup holds the paste, review and selection only
+while the dialog is open. It clears the review when either the text or the
+saved collection changes and ignores late responses from older checks.
+
+On import, the worker reparses the text against current storage, compares
+the reviewed candidates by line number, URL and title, and validates the
+selected line numbers and remaining capacity. It builds the new records
+from the parsed text in input order and issues one storage update. The
+[worker tests](../tests/worker.test.mjs) cover malformed selections,
+concurrent collection changes and preservation of existing notes. See
+[Chrome smoke tests](../tests/chrome-smoke.mjs) for the popup workflow.

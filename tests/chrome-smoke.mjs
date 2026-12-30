@@ -133,18 +133,32 @@ try {
   const restored = parseBackup(await readFile(join(downloads, downloaded), "utf8"));
   assert.equal(restored.length, 1);
   assert.equal(restored[0].note, "Imported note");
+  await checkPastedLinks(popup, address);
   await popup.click('[data-action="remove"]');
   await popup.waitForFunction(() => document.querySelectorAll("#sources li").length === 0);
   await popup.click("#paste-links");
   await popup.waitForSelector("#paste-dialog[open]");
-  await popup.type("#paste-text", "- [Pasted source](<" + address + ">)");
+  assert.equal(await popup.$eval("#paste-text", (text) => text.value), "");
+  await popup.type("#paste-text", "- [Pasted source](<" + address + ">)\nhttps://example.org/omit");
   await popup.click("#check-paste");
   await popup.waitForFunction(() => !document.querySelector("#import-paste").disabled);
   assert.equal((await popup.$$("#sources li")).length, 0);
+  await popup.click("#paste-none");
+  assert.equal(await popup.$eval("#import-paste", (button) => button.disabled), true);
+  await popup.click("#paste-all");
+  await popup.focus('#paste-items input[value="2"]');
+  await popup.keyboard.press("Space");
+  assert.equal((await popup.$$("#paste-items input:checked")).length, 1);
+  await popup.click("#check-paste");
+  await popup.waitForSelector("#import-paste:enabled");
+  assert.equal((await popup.$$("#paste-items input:checked")).length, 1);
   await popup.click("#import-paste");
   await popup.waitForFunction(() => document.querySelector("#sources a")?.textContent === "Pasted source");
+  assert.equal((await popup.$$("#sources li")).length, 1);
+  assert.match(await popup.$eval("#status", (node) => node.textContent), /left out 1/u);
   await popup.click('[data-action="remove"]');
   await popup.waitForFunction(() => document.querySelectorAll("#sources li").length === 0);
+  await checkPasteCapacity(popup);
   await popup.click(".backup-menu summary");
   await checkSelection(popup);
   if (process.env.CLIPPER_COVERAGE_DIR) {
@@ -193,7 +207,7 @@ try {
     await popup.screenshot({ path: process.env.CLIPPER_SCREENSHOT });
   }
   console.log("Chrome " + await browser.version());
-  console.log("Toolbar capture, deduplication, search, editing, tag filter, Shift+click and Shift+Space ranges, hidden selections, paused tag restoration, bulk review, preview invalidation, bulk tag editing, CSV preview, clipboard, undo, JSON merge, backup download, and pasted citations passed.");
+  console.log("Toolbar capture, deduplication, search, editing, tag filter, Shift+click and Shift+Space ranges, hidden selections, paused tag restoration, bulk review, preview invalidation, bulk tag editing, CSV preview, clipboard, undo, JSON merge, backup download, pasted link review, keyboard correction, stale review invalidation, and partial import passed.");
 } finally {
   await browser?.close();
   await new Promise((resolve) => { server.close(resolve); });
@@ -313,4 +327,75 @@ async function checkPausedTag(popup) {
   assert.equal(await popup.$(option), null);
   assert.equal((await popup.$$("#sources li")).length, 3);
   await popup.click("#clear-selection");
+}
+
+async function checkPastedLinks(popup, saved) {
+  await popup.click("#paste-links");
+  await popup.waitForSelector("#paste-dialog[open]");
+  const lines = [
+    "- [Research handbook](<https://example.org/guide?utm_source=list>)",
+    "https://example.org/guide",
+    "missing-url",
+    saved,
+    "https://example.org/notes",
+    "file:///missing",
+  ];
+  await popup.keyboard.sendCharacter(lines.join("\n"));
+  await popup.keyboard.down("Control");
+  await popup.keyboard.press("Enter");
+  await popup.keyboard.up("Control");
+  await popup.waitForSelector("#paste-items .invalid");
+  assert.deepEqual(await popup.$$eval("#paste-items li", (rows) => rows.map((row) => row.className)),
+    ["new", "repeat", "invalid", "saved", "new", "invalid"]);
+  assert.equal(await popup.$eval("#paste-items .domain", (node) => node.textContent), "https://example.org/guide");
+  assert.match(await popup.$eval("#paste-preview", (node) => node.textContent), /2 invalid lines/u);
+  assert.equal(await popup.$eval("#import-paste", (button) => button.disabled), true);
+  assert.ok(await popup.$eval("#import-paste", (button) => button.getBoundingClientRect().bottom <= innerHeight),
+    "The action row should remain visible while reviewing a long paste");
+  if (process.env.CLIPPER_IMPORT_SCREENSHOT) {
+    await popup.screenshot({ path: process.env.CLIPPER_IMPORT_SCREENSHOT });
+  }
+  await popup.click("#paste-items .repeat button");
+  const selection = () => popup.$eval("#paste-text", (node) => node.value.slice(node.selectionStart, node.selectionEnd));
+  assert.equal(await selection(), lines[1]);
+  await popup.click("#paste-errors");
+  assert.equal(await selection(), lines[2]);
+  await popup.keyboard.sendCharacter("https://example.org/fixed");
+  assert.equal((await popup.$$("#paste-items li")).length, 0);
+  await popup.$eval("#paste-text", (node) => {
+    node.value = node.value.split("\n").slice(0, -1).join("\n");
+    node.dispatchEvent(new Event("input"));
+  });
+  await popup.click("#check-paste");
+  await popup.waitForSelector("#import-paste:enabled");
+  await popup.evaluate((url) => chrome.runtime.sendMessage({ type: "update", url, note: "Changed" }), saved);
+  await popup.waitForSelector("#paste-review[hidden]");
+  assert.match(await popup.$eval("#paste-preview", (node) => node.textContent), /Check links again/u);
+  assert.equal(await popup.$eval("#import-paste", (button) => button.disabled), true);
+  await popup.keyboard.press("Escape");
+  await popup.waitForSelector("#paste-dialog:not([open])");
+  assert.equal((await popup.$$("#sources li")).length, 1);
+}
+
+async function checkPasteCapacity(popup) {
+  await popup.evaluate(() => chrome.storage.local.set({
+    sources: Array.from({ length: 499 }, (_, i) => ({ url: "https://example.org/saved/" + i })),
+  }));
+  await popup.waitForFunction(() => document.querySelectorAll("#sources li").length === 499);
+  await popup.click("#paste-links");
+  await popup.waitForSelector("#paste-dialog[open]");
+  await popup.keyboard.sendCharacter("https://example.org/fit\nhttps://example.org/overflow");
+  await popup.click("#check-paste");
+  await popup.waitForSelector("#paste-items .new");
+  assert.equal(await popup.$eval("#import-paste", (button) => button.disabled), true);
+  assert.equal(await popup.$eval("#paste-all", (button) => button.textContent), "Select first link");
+  await popup.click("#paste-all");
+  assert.equal(await popup.$eval("#paste-items input:checked", (box) => box.value), "1");
+  await popup.click("#import-paste");
+  await popup.waitForFunction(() => document.querySelectorAll("#sources li").length === 500);
+  const result = await popup.evaluate(async () => (await chrome.storage.local.get("sources")).sources);
+  assert.equal(result[0].url, "https://example.org/fit");
+  assert.equal(result.some((source) => source.url.endsWith("/overflow")), false);
+  await popup.evaluate(() => chrome.storage.local.set({ sources: [] }));
+  await popup.waitForFunction(() => document.querySelectorAll("#sources li").length === 0);
 }

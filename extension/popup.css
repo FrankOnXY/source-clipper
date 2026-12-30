@@ -93,3 +93,20 @@ dialog .check-label input { width: auto; }
 #bulk-review summary { cursor: pointer; color: var(--accent); }
 #bulk-items { max-height: 120px; overflow: auto; margin: 4px 0; padding-inline-start: 26px; }
 #bulk-items li { display: list-item; padding: 3px 0; border: 0; margin: 0; overflow-wrap: anywhere; }
+
+#paste-dialog { width: 400px; padding: 14px; font-size: 13px; }
+#paste-form { display: flex; flex-direction: column; max-height: calc(100vh - 60px); }
+#paste-review:not([hidden]) { display: flex; flex-direction: column; min-height: 96px; }
+#paste-form .dialog-actions { flex-shrink: 0; }
+#paste-text { font: 12px/1.45 ui-monospace, monospace; }
+#paste-form:has(#paste-review:not([hidden])) #paste-hint { display: none; }
+#paste-hint { color: var(--muted); font-size: .9rem; }
+#paste-preview { white-space: pre-line; font-weight: 600; margin: 8px 0; }
+.paste-controls { display: flex; gap: 6px; flex-wrap: wrap; }
+.paste-controls button, #paste-items button { padding: 4px 7px; font-size: .92rem; }
+#paste-items { max-height: 220px; }
+#paste-items li { padding: 5px 6px; margin: 4px 0; }
+#paste-items button { min-width: 60px; color: var(--muted); }
+#paste-items .check-label { margin: 0; font-weight: 600; color: var(--accent); overflow-wrap: anywhere; cursor: pointer; }
+#paste-items .invalid, #paste-errors { color: light-dark(#962c16, #ffad98); border-color: currentColor; }
+#paste-dialog h2 { margin-bottom: 4px; }

@@ -133,3 +133,98 @@ test("bulk pinning is idempotent and rejects invalid operations without writing"
   assert.deepEqual((await enqueue({ type: "list" })).sources, pinned.sources);
   assert.equal(writes(), 2);
 });
+
+const first = "https://example.org/first";
+const second = "https://example.org/second";
+const third = "https://example.org/third";
+function importSelection(text, rows, selected) {
+  return { type: "import-reviewed-links", text, reviewed: rows.filter((row) => row.kind === "new"), selected };
+}
+
+test("review reports every error, normalized duplicate and original line without writing", async () => {
+  const { enqueue, writes } = storage([{ url, title: "Existing" }]);
+  const text = [
+    "\uFEFF# Reading", "", "- [A title](<" + first + "?utm_source=a>)", first, "not valid", url + "?fbclid=b",
+    "https://name:secret@example.org/", "https://example.org/" + "x".repeat(8193),
+  ].join("\r\n");
+  const { rows, available } = await enqueue({ type: "review-links", text });
+  assert.equal(available, 499);
+  assert.deepEqual(rows.map((row) => [row.line, row.kind]), [
+    [3, "new"], [4, "repeat"], [5, "invalid"], [6, "saved"], [7, "invalid"], [8, "invalid"],
+  ]);
+  assert.deepEqual(rows[0].source, { title: "A title", url: first });
+  assert.equal(rows[1].firstLine, 3);
+  assert.match(rows[4].error, /credentials/u);
+  assert.match(rows[5].error, /8192/u);
+  assert.doesNotMatch(JSON.stringify(rows), /secret|utm_source|fbclid/u);
+  await assert.rejects(enqueue(importSelection(text, rows, [3])), /Fix all invalid/u);
+  assert.equal(writes(), 0);
+});
+
+test("review enforces input bounds before any selection", async () => {
+  const { enqueue, writes } = storage();
+  for (const text of [undefined, "# comment only", "x".repeat(500 * 8192 + 1), (first + "\n").repeat(501)]) {
+    await assert.rejects(enqueue({ type: "review-links", text }), /Paste|too large/u);
+  }
+  const { rows } = await enqueue({ type: "review-links", text: (first + "\n").repeat(500) });
+  assert.equal(rows.length, 500);
+  assert.equal(rows.at(-1).firstLine, 1);
+  assert.equal(writes(), 0);
+});
+
+test("reviewed import writes selected records once in source order and preserves saved notes", async () => {
+  const { enqueue, writes } = storage([{ url, note: "Keep me" }]);
+  const text = [first, url, first, second, third].join("\r");
+  const { rows } = await enqueue({ type: "review-links", text });
+  const result = await enqueue(importSelection(text, rows, [5, 1]));
+  assert.deepEqual([result.added, result.skipped, result.omitted], [2, 2, 1]);
+  assert.deepEqual(result.sources.map((source) => source.url), [first, third, url]);
+  assert.equal(result.sources.at(-1).note, "Keep me");
+  assert.ok(result.sources[0].savedAt);
+  assert.equal(result.sources[1].savedAt, result.sources[0].savedAt);
+  assert.equal(writes(), 1);
+});
+
+test("mismatched previews and empty, repeated, saved or unknown selections cannot write", async () => {
+  const { enqueue, writes } = storage([{ url }]);
+  const text = [first, first, url].join("\n");
+  const { rows } = await enqueue({ type: "review-links", text });
+  const message = importSelection(text, rows, [1]);
+  for (const selected of [undefined, [], [1, 1], [2], [3], [4], ["1"]]) {
+    await assert.rejects(enqueue({ ...message, selected }), /Select|selection/u);
+  }
+  for (const change of [
+    { reviewed: null }, { reviewed: [null] }, { text: second }, { text: "- [Changed](<" + first + ">)" },
+  ]) {
+    await assert.rejects(enqueue({ ...message, ...change }), /Check links again/u);
+  }
+  assert.equal(writes(), 0);
+});
+
+test("a concurrent save invalidates stale choices without silently changing the import", async () => {
+  const { enqueue, writes } = storage();
+  const text = first + "\n" + second;
+  const { rows } = await enqueue({ type: "review-links", text });
+  const save = enqueue({ type: "save", url: second });
+  await assert.rejects(enqueue(importSelection(text, rows, [1, 2])), /Check links again/u);
+  await save;
+  assert.equal(writes(), 1);
+  assert.deepEqual((await enqueue({ type: "list" })).sources.map((item) => item.url), [second]);
+});
+
+test("selection must fit the current collection even after an unrelated save", async () => {
+  const { enqueue, writes } = storage(Array.from({ length: 498 }, (_, i) => ({ url: url + "/" + i })));
+  const text = first + "\n" + second;
+  const { rows, available } = await enqueue({ type: "review-links", text });
+  assert.equal(available, 2);
+  await enqueue({ type: "save", url: third });
+  await assert.rejects(enqueue(importSelection(text, rows, [1, 2])), /500-source/u);
+  assert.equal(writes(), 1);
+  const reviewed = await enqueue({ type: "review-links", text });
+  assert.equal(reviewed.available, 1);
+  const result = await enqueue(importSelection(text, reviewed.rows, [2]));
+  assert.equal(result.sources.length, 500);
+  assert.equal(result.sources[0].url, second);
+  assert.equal((await enqueue({ type: "review-links", text })).available, 0);
+  assert.equal(writes(), 2);
+});

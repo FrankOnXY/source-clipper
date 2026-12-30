@@ -40,6 +40,12 @@ const exportText = document.querySelector("#export-text");
 const pasteDialog = document.querySelector("#paste-dialog");
 const pasteText = document.querySelector("#paste-text");
 const pastePreview = document.querySelector("#paste-preview");
+const pasteReview = document.querySelector("#paste-review");
+const pasteItems = document.querySelector("#paste-items");
+const pasteErrors = document.querySelector("#paste-errors");
+const pasteAll = document.querySelector("#paste-all");
+const pasteNone = document.querySelector("#paste-none");
+const cancelPaste = document.querySelector("#cancel-paste");
 const importPaste = document.querySelector("#import-paste");
 const checkPaste = document.querySelector("#check-paste");
 const copyCsv = document.querySelector("#copy-csv");
@@ -56,6 +62,8 @@ const saveEdit = document.querySelector("#save-edit");
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 let editorTrigger;
 let preparedPaste;
+let pasteRevision = 0;
+let importing = false;
 let editing;
 let current;
 let lastRemoval;
@@ -470,54 +478,159 @@ backupFile.addEventListener("change", async () => {
   }
 });
 
-document.querySelector("#paste-links").addEventListener("click", () => {
-  pasteText.value = "";
+function clearReview(message = "") {
+  pasteRevision++;
   preparedPaste = undefined;
   importPaste.disabled = true;
-  pastePreview.textContent = "";
+  checkPaste.disabled = false;
+  pastePreview.textContent = message;
+  pasteReview.hidden = true;
+  pasteItems.replaceChildren();
+}
+
+function selectPasteLine(line) {
+  const lines = pasteText.value.split("\n");
+  const start = lines.slice(0, line - 1).reduce((offset, text) => offset + text.length + 1, 0);
+  pasteText.focus();
+  pasteText.setSelectionRange(start, start + lines[line - 1].length);
+  pasteText.scrollTop = (line - 2) * parseFloat(getComputedStyle(pasteText).lineHeight);
+  pasteText.scrollLeft = 0;
+}
+
+function reviewItem({ line, source, kind, firstLine, error }, keep) {
+  const item = document.createElement("li");
+  item.className = kind;
+  const locate = document.createElement("button");
+  locate.type = "button";
+  locate.textContent = "Line " + line;
+  locate.setAttribute("aria-label", "Select line " + line + " in pasted text");
+  locate.addEventListener("click", () => selectPasteLine(line));
+  const detail = document.createElement("div");
+  detail.className = "source-details";
+  const label = document.createElement(kind === "new" ? "label" : "span");
+  if (kind === "new") {
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.className = "source-selection";
+    box.checked = preparedPaste.available > 0 && (!keep || keep.has(line));
+    box.disabled = !preparedPaste.available;
+    box.value = line;
+    box.setAttribute("aria-describedby", "paste-url-" + line);
+    label.className = "check-label";
+    label.append(box, source.title);
+  } else {
+    label.textContent = error || (kind === "saved" ? "Already saved" : "Repeat of line " + firstLine);
+  }
+  detail.append(label);
+  if (source) {
+    const url = document.createElement("span");
+    url.id = "paste-url-" + line;
+    url.className = "domain";
+    url.textContent = source.url;
+    detail.append(url);
+  }
+  item.append(locate, detail);
+  return item;
+}
+
+function selectedLines() {
+  return Array.from(pasteItems.querySelectorAll("input:checked"), (box) => Number(box.value));
+}
+
+function updateReview() {
+  const { reviewed, invalid, duplicates, available } = preparedPaste;
+  const count = selectedLines().length;
+  const summary = count + " of " + reviewed.length + " new selected · " + duplicates + (duplicates === 1 ? " duplicate" : " duplicates");
+  let hint = "";
+  if (invalid.length) hint = "Fix " + invalid.length + " invalid " + (invalid.length === 1 ? "line." : "lines.");
+  else if (!available) hint = "List full. Remove saved sources to free space.";
+  else if (reviewed.length > available) hint = "Space for " + available + " more.";
+  pastePreview.textContent = summary + (hint ? "\n" + hint : "");
+  importPaste.disabled = Boolean(invalid.length) || count === 0 || count > available;
+}
+
+function showReview(text, { rows, available }, keep) {
+  const reviewed = rows.filter((row) => row.kind === "new");
+  const invalid = rows.filter((row) => row.kind === "invalid");
+  const duplicates = rows.length - reviewed.length - invalid.length;
+  preparedPaste = { text, reviewed, invalid, duplicates, available };
+  pasteErrors.hidden = !invalid.length;
+  pasteAll.hidden = pasteNone.hidden = !reviewed.length || !available;
+  pasteAll.textContent = reviewed.length > available ? "Select first " + (available === 1 ? "link" : available) : "Select all";
+  pasteItems.replaceChildren(...rows.map((row) => reviewItem(row, keep)));
+  pasteItems.scrollTop = 0;
+  pasteReview.hidden = false;
+  updateReview();
+}
+
+pasteErrors.addEventListener("click", () => selectPasteLine(preparedPaste.invalid[0].line));
+pasteItems.addEventListener("change", updateReview);
+function chooseFirst(count) {
+  pasteItems.querySelectorAll("input").forEach((box, index) => { box.checked = index < count; });
+  updateReview();
+}
+pasteAll.addEventListener("click", () => chooseFirst(preparedPaste.available));
+pasteNone.addEventListener("click", () => chooseFirst(0));
+
+document.querySelector("#paste-links").addEventListener("click", () => {
+  pasteText.value = "";
+  clearReview();
   pasteDialog.showModal();
   pasteText.focus();
 });
-document.querySelector("#cancel-paste").addEventListener("click", () => pasteDialog.close());
+cancelPaste.addEventListener("click", () => pasteDialog.close());
+pasteDialog.addEventListener("cancel", (event) => {
+  if (importing) event.preventDefault();
+});
+pasteDialog.addEventListener("close", () => {
+  pasteText.value = "";
+  clearReview();
+});
+pasteText.addEventListener("input", () => clearReview());
+pasteText.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.isComposing) {
+    event.preventDefault();
+    if (!checkPaste.disabled) pasteText.form.requestSubmit();
+  }
+});
 document.querySelector("#paste-form").addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (checkPaste.disabled) return;
+  const keep = preparedPaste?.text === pasteText.value ? new Set(selectedLines()) : null;
+  clearReview("Checking links…");
   checkPaste.disabled = true;
-  importPaste.disabled = true;
-  preparedPaste = undefined;
-  const checked = pasteText.value;
+  const revision = pasteRevision;
+  const text = pasteText.value;
   try {
-    const result = await request({ type: "preview-links", text: checked });
-    if (pasteText.value !== checked) return;
-    if (result.fits && result.added) {
-      preparedPaste = checked;
-      importPaste.disabled = false;
-    }
-    pastePreview.textContent = result.fits
-      ? result.added + " new · " + result.skipped + " duplicates."
-      : "This import would exceed the 500-source limit.";
+    const result = await request({ type: "review-links", text });
+    if (revision === pasteRevision && pasteDialog.open) showReview(text, result, keep);
   } catch (error) {
-    pastePreview.textContent = error.message;
+    if (revision === pasteRevision) clearReview(error.message);
   } finally {
-    checkPaste.disabled = false;
+    if (revision === pasteRevision) checkPaste.disabled = false;
   }
 });
 
-pasteText.addEventListener("input", () => {
-  preparedPaste = undefined;
-  importPaste.disabled = true;
-  pastePreview.textContent = "";
-});
 importPaste.addEventListener("click", async () => {
-  if (!preparedPaste || preparedPaste !== pasteText.value) return;
-  importPaste.disabled = true;
+  if (importing || !preparedPaste || preparedPaste.text !== pasteText.value) return;
+  const { text, reviewed } = preparedPaste;
+  const selected = selectedLines();
+  importing = true;
+  pasteReview.inert = pasteText.readOnly = true;
+  cancelPaste.disabled = checkPaste.disabled = importPaste.disabled = true;
   try {
-    const result = await request({ type: "import-links", text: preparedPaste });
+    const result = await request({ type: "import-reviewed-links", text, reviewed, selected });
     sources = result.sources;
     render();
     pasteDialog.close();
-    status.textContent = "Imported " + result.added + " · skipped " + result.skipped + " duplicates.";
+    status.textContent = "Imported " + result.added + " · skipped " + result.skipped + " duplicates" +
+      (result.omitted ? " · left out " + result.omitted : "") + ".";
   } catch (error) {
-    pastePreview.textContent = error.message;
+    clearReview(error.message);
+  } finally {
+    importing = false;
+    pasteReview.inert = pasteText.readOnly = false;
+    cancelPaste.disabled = checkPaste.disabled = false;
   }
 });
 
@@ -587,6 +700,9 @@ downloadExport.addEventListener("click", () => {
 });
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes.sources) {
+    if (pasteDialog.open && !importing && (preparedPaste || checkPaste.disabled)) {
+      clearReview("Saved sources changed. Check links again.");
+    }
     try {
       sources = readStoredSources(changes.sources.newValue ?? []);
       const previewingSelection = exportDialog.open && selected.size > 0;

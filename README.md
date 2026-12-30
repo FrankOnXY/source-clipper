@@ -55,6 +55,16 @@ Open **Back up or restore → Paste links**. Paste plain URLs or Source Clipper 
 citations, one per line. Select **Check links** to see new and duplicate counts, then
 select **Import links** to add the new entries.
 
+### Review individual links (development build)
+
+The development build adds a local review step for up to 500 pasted links.
+Checking a list does not open the links or change the collection.
+
+1. Select **Check links** or press **Ctrl+Enter** (**⌘+Enter** on macOS). Each row shows the cleaned URL or an error. **Already saved** marks a URL in your collection. **Repeat of line** points to the first new entry with the same cleaned URL.
+2. Select **First error** or a line number to highlight the original text. Correct or remove all invalid lines, then check again. Editing the text or changing the saved collection clears the review.
+3. Choose the new entries to keep. Press **Space** on a checkbox to toggle it. If storage is nearly full, use **Select first** to fit the remaining slots or choose individual links. Rechecking unchanged text keeps your selection.
+4. Select **Import links** to save the checked entries in their original order. Existing notes and titles stay intact. Press **Esc** before importing to discard the review.
+
 ## Back up or move a collection
 
 Open **Back up or restore → Download JSON** to back up the entire collection, including tags, notes and capture dates. Use **Merge JSON backup** in the destination profile. The extension validates the file before writing, keeps existing entries when URLs match, and reports new and skipped entries. The collection holds up to 500 sources.

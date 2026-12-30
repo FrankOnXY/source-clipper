@@ -11,18 +11,16 @@ export function normalizeTitle(value) {
 }
 
 export function normalizeSource(rawUrl, rawTitle, maxLength = MAX_URL_LENGTH) {
-  if (typeof rawUrl !== "string" || rawUrl.length > maxLength) {
-    throw new Error("Open an HTTP or HTTPS page with a URL of at most 8192 characters.");
-  }
+  if (typeof rawUrl !== "string") throw new Error("Use an HTTP or HTTPS URL.");
+  if (rawUrl.length > maxLength) throw new Error("The URL exceeds 8192 characters.");
   let url;
   try {
     url = new URL(rawUrl);
   } catch {
-    throw new Error("Open an HTTP or HTTPS page first.");
+    throw new Error("Use an HTTP or HTTPS URL.");
   }
-  if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) {
-    throw new Error("Open a public-format HTTP or HTTPS page first.");
-  }
+  if (!["https:", "http:"].includes(url.protocol)) throw new Error("Use an HTTP or HTTPS URL.");
+  if (url.username || url.password) throw new Error("Remove credentials from the URL.");
   const parts = url.search.slice(1).split("&").filter(Boolean);
   const remaining = parts.filter((part) => {
     const key = [...new URLSearchParams(part).keys()][0]?.toLowerCase() ?? "";
