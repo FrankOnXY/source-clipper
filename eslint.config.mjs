@@ -33,7 +33,7 @@ export default [
     languageOptions: { globals: { URL: "readonly", URLSearchParams: "readonly", TextEncoder: "readonly" } },
   },
   {
-    files: ["extension/popup.mjs"],
+    files: ["extension/popup.mjs", "extension/backup-dialog.mjs"],
     languageOptions: { globals: { ...globals.browser, chrome: "readonly" } },
   },
   {

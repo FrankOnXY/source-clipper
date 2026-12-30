@@ -110,3 +110,19 @@ dialog .check-label input { width: auto; }
 #paste-items .check-label { margin: 0; font-weight: 600; color: var(--accent); overflow-wrap: anywhere; cursor: pointer; }
 #paste-items .invalid, #paste-errors { color: light-dark(#962c16, #ffad98); border-color: currentColor; }
 #paste-dialog h2 { margin-bottom: 4px; }
+
+#backup-dialog { width: 400px; padding: 14px; font-size: 13px; }
+#backup-dialog section { display: flex; flex-direction: column; max-height: calc(100vh - 60px); }
+#backup-dialog .dialog-actions { flex-shrink: 0; }
+#backup-summary { font-weight: 600; white-space: pre-line; margin: 0 0 8px; }
+#backup-items { min-height: 96px; max-height: 290px; }
+#backup-items:empty { display: none; }
+#backup-items li { display: block; overflow-wrap: anywhere; }
+#backup-items .check-label { margin: 0; cursor: pointer; font-weight: 600; }
+#backup-items li:has(input:checked) { border-color: var(--accent); }
+#backup-items summary { cursor: pointer; margin-top: 3px; color: var(--accent); }
+#backup-items dl { margin: 0; }
+#backup-items dt { font-weight: 600; margin-top: 5px; }
+#backup-items dd { margin: 0; white-space: pre-wrap; }
+#backup-items .tags { display: inline-flex; margin: 0; }
+#backup-items .blocked p { margin: 0; color: light-dark(#962c16, #ffad98); }

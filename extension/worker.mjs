@@ -1,4 +1,4 @@
-import { parseBackup } from "./backup.mjs";
+import { applyBackup, parseBackup } from "./backup.mjs";
 import { editSelection } from "./bulk.mjs";
 import { parseLinkList, planMerge, planReviewedImport, reviewLinkList } from "./import-list.mjs";
 import { normalizeSource, SOURCE_LIMIT } from "./sources.mjs";
@@ -78,6 +78,12 @@ export async function handleSourcesRequest(message, storage) {
     case "preview-links": {
       const { added, skipped } = planMerge(sources, parseLinkList(message.text));
       return { added: added.length, skipped, fits: sources.length + added.length <= SOURCE_LIMIT };
+    }
+    case "merge-backup":
+    case "undo-backup": {
+      const result = applyBackup(sources, message, message.type === "undo-backup");
+      await storage.set({ [STORE_KEY]: result.sources });
+      return result;
     }
     case "import":
     case "import-links": {

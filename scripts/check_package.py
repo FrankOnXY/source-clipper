@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # A new runtime asset should appear in review even if the packager auto-discovers it.
 FILES = {
     "LICENSE", "manifest.json", "popup.html", "popup.css", "popup.mjs",
-    "worker.mjs", "backup.mjs", "bulk.mjs", "import-list.mjs", "preferences.mjs",
+    "worker.mjs", "backup.mjs", "backup-dialog.mjs", "bulk.mjs", "import-list.mjs", "preferences.mjs",
     "records.mjs", "search.mjs", "selection.mjs", "sources.mjs",
     *(f"icons/icon-{size}.png" for size in (16, 32, 48, 128)),
 }

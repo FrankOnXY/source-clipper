@@ -71,6 +71,13 @@ Open **Back up or restore → Download JSON** to back up the entire collection, 
 
 To update an unpacked installation and keep its profile data, retain the installation directory, replace its files, and select **Reload** on the Chrome extensions page. Keep a backup before moving the directory or uninstalling.
 
+### Review a JSON merge (development build)
+
+1. Choose **Merge JSON backup** and open a version 1 backup. Review the entries before saving. Only new URLs are preselected. When a URL occurs more than once in the file, only its first entry is eligible.
+2. Expand **Compare** on a matching URL to see the local values, backup values and proposed result. Select **Combine** for each match you want to update. Source Clipper keeps the local title and capture date, adds missing tags, appends a distinct note, keeps either pin and uses the furthest reading stage. If a combination would exceed 12 tags or 2,000 note characters, that entry stays unchanged.
+3. Adjust the selection with the checkboxes. If the collection is nearly full, **Select first** chooses the new entries that fit, in file order. Existing matches use no additional slots. Select **Merge selected** to apply the changes, or press **Esc** to cancel.
+4. If the collection changes during review, select **Review again** and check the new selection. **Undo merge** restores the previous collection while the popup remains open and no subsequent collection change has occurred.
+
 ## Data and permissions
 
 | Chrome permission | Purpose |
